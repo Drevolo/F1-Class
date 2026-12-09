@@ -1,0 +1,463 @@
+# PLANO DO JOGO — Management de Corrida (browser, 2D)
+
+Versão: 2.0 · Última atualização: 08/12/2026
+Referência de estilo: racing team management da era de ouro — montar motor peça por peça, desenvolver, testar no dinamômetro, colocar na pista e correr.
+Plataforma: navegador · Visual: 2D · Escopo: management completo · Implementação: as IAs do OpenCode.
+
+---
+
+## SUMÁRIO
+
+1. Visão do jogo
+2. Decisões já tomadas
+3. Pilares de design
+4. Stack técnica
+5. Arquitetura e modelo de jogo
+6. Sistema de falhas (pilar central)
+7. Fases de desenvolvimento
+8. O que CADA IA vai fazer (detalhado)
+9. Matriz fase × IA
+10. Protocolo de trabalho entre as IAs
+11. Verificação e anti-regressão
+12. Riscos e pendências
+13. Briefing para colar em cada sessão
+
+---
+
+## 1. VISÃO DO JOGO
+
+O jogador é dono/engenheiro de uma equipe de corrida na era de ouro do automobilismo. O ciclo central:
+
+montar motor peça por peça → desenvolver e melhorar componentes → testar no dinamômetro → instalar no carro → correr → colher resultado e dados → reinvestir.
+
+O diferencial é a tensão entre **potência e confiabilidade**: quanto mais o jogador aperta o motor, mais rápido ele fica e mais perto da quebra ele chega. A quebra nunca é sorte — é consequência das escolhas dele.
+
+Referência analisada (reel da throttle_legends_game):
+- Construção de motor peça por peça
+- Desenvolvimento e upgrade de componentes
+- Teste no dinamômetro
+- Instalação no carro e teste na pista
+- Tom "quanto de potência você extrai antes do motor desistir?"
+
+O jogo será 2D, painel-heavy (estilo Motorsport Manager / Football Manager), com visão de corrida top-down em Canvas.
+
+---
+
+## 2. DECISÕES JÁ TOMADAS
+
+| # | Decisão | Motivo |
+|---|---|---|
+| 1 | Plataforma: navegador | protótipo rápido, deploy grátis, IA acerta |
+| 2 | Visual: 2D | 10x mais viável de terminar que 3D |
+| 3 | Escopo: management completo | pedido do usuário |
+| 4 | A IA implementa tudo (usuário não programa) | pedido do usuário |
+| 5 | Sem engine de jogo (nada de Phaser/Unity/Three.js) | management é estado + UI |
+| 6 | Stack: Vite + TypeScript + React + Zustand | baixo boilerplate, padrão conhecido |
+| 7 | Corrida em Canvas 2D; gráficos em SVG | leve, sem dependência |
+| 8 | Times, pilotos e peças fictícios (era de ouro) | evitar marcas reais |
+| 9 | Falhas 100% causais e determinísticas | pilar do jogo |
+| 10 | Aleatoriedade só em condições iniciais e ruído de sensor | incerteza sem injustiça |
+| 11 | Save versionado com estado por peça desde a Fase 0 | evitar retrabalho |
+| 12 | Arquivos < 200 linhas, 1 componente por arquivo | modelos free têm contexto limitado |
+| 13 | Fórmulas só em sim/ e números só em data/rules.json | balanceamento controlável |
+| 14 | MVP: 6 equipes, 10 pistas, ~40 peças, 12 corridas, 8 modos de falha | escopo fechado |
+
+---
+
+## 3. PILARES DE DESIGN
+
+1. **Falha causal e determinística.** Nada de quebra sorteada.
+2. **Previsível em retrospecto.** Avisos progressivos antes da falha e relatório da causa depois.
+3. **Margem de segurança é uma escolha.** Mais potência = menos confiabilidade, sempre.
+4. **Informação imperfeita, mundo determinístico.** Incerteza no que o jogador sabe, nunca no desfecho.
+5. **Uma peça por vez.** Um vertical slice jogável antes de expandir.
+6. **Regra de ouro:** toda quebra tem que ser previsível em retrospecto. O jogador não precisa prever, mas ao ver o relatório tem que pensar "faz sentido, foi culpa minha".
+
+---
+
+## 4. STACK TÉCNICA
+
+| Camada | Escolha | Motivo |
+|---|---|---|
+| Build | Vite + TypeScript | zero config, build confiável |
+| UI | React + CSS com tokens próprios | painéis, tabelas, sliders, abas |
+| Estado | Zustand (store único) | pouco boilerplate |
+| Gráficos | SVG (dyno/telemetria) + Canvas 2D (corrida) | sem engine |
+| Dados | JSON em src/game/data/ | conteúdo editável |
+| Testes | Vitest | protege a matemática |
+| Deploy | GitHub Pages / Netlify | grátis |
+
+Não usar: Phaser, Three.js, Unity, backend, banco de dados, bibliotecas de gráfico pesadas.
+Dependência nova só com aprovação.
+
+---
+
+## 5. ARQUITETURA E MODELO DE JOGO
+
+### 5.1 Estrutura de pastas
+
+```
+src/
+  game/
+    data/        parts.json teams.json drivers.json tracks.json rules.json
+    types/       engine.ts car.ts part.ts season.ts economy.ts failure.ts
+    sim/
+      rng.ts         RNG seedado (mulberry32)
+      thermal.ts     modelo térmico
+      damage.ts      acumulação de dano (regra de Miner)
+      knock.ts       detonação
+      dyno.ts        curva potência/torque + teste de resistência
+      race.ts        simulação volta a volta
+      economy.ts     patrocínio, salários, custos, prêmios
+      season.ts      calendário, pontos, progressão
+      failure.ts     resolução de falha + relatório causal
+    state/       store.ts save.ts (schema versionado + migração)
+  ui/            Button Panel Slider StatBar Tabs Modal Table Chart Gauge AlertFeed
+  screens/       Workshop Dyno Garage Rnd Calendar Race Standings Finance
+  app/           layout, rotas, tema (tokens)
+tests/           sim/*.test.ts + golden/*.test.ts
+```
+
+Regra de ouro: núcleo de simulação puro ≠ UI. Funções puras, RNG com seed, resultado reproduzível.
+
+### 5.2 Modelo de jogo
+
+Motor = bloco, cabeçote, pistões, virabrequim, carburador/injeção, turbo, escape, ECU.
+Cada peça → potência, torque, faixa de giro, confiabilidade, peso, custo, desgaste.
+Carro = motor + chassi + pneus + câmbio + aerodinâmica + piloto.
+Corrida = sim por volta (desgaste, clima, pit stop, erro do piloto) → resultado.
+Economia = patrocínio, salários, custo de peças, prêmio por posição.
+Temporada = calendário, pontos, evolução de R&D.
+
+### 5.3 Escopo MVP
+
+Dentro: 6 equipes, 10 pistas, ~40 peças, 12 corridas, 1 categoria, 8 modos de falha, save/load.
+Fora: multiplayer, 3D, narração, mods, editor de conteúdo.
+
+---
+
+## 6. SISTEMA DE FALHAS (PILAR CENTRAL)
+
+### 6.1 Princípio
+
+Nenhuma quebra é sorteada em tempo de execução. Cada peça acumula dano segundo função determinística de carga térmica, esforço mecânico e detonação. A falha ocorre quando o dano atinge o limite da peça. Aleatoriedade só em condições iniciais e ruído de sensor — nunca no desfecho.
+
+### 6.2 Onde a aleatoriedade pode existir
+
+| Permitido | Proibido |
+|---|---|
+| Tolerância de fabricação por peça (±2–3%), sorteada na compra | Sortear se quebra |
+| Clima, temperatura ambiente, abrasividade do asfalto | Sortear o motivo da falha |
+| Agressividade/erro do piloto (definida antes) | Sortear o momento da falha |
+| Ruído de leitura dos sensores | Sortear o tipo de falha |
+
+### 6.3 Três camadas
+
+Camada A — Estado oculto por peça (persistido no save):
+```ts
+type PartInstance = {
+  partId: string
+  qualidade: number        // 0.97 .. 1.03, sorteado na compra
+  dano: number             // 0 .. 1, acumulado
+  toleranciaOculta: number // 0 .. 0.03
+  voltasTotais: number
+}
+```
+
+Camada B — Física por volta (determinística):
+- Térmica: T += calorGerado − resfriamento (calor ∝ potência e mistura pobre; resfriamento ∝ velocidade, radiador, ambiente)
+- Carga mecânica: RPM/limiteGiro, boost/boostMax, compressão
+- Detonação: T alta + mistura pobre + avanço alto → detonação → dano extra
+
+Camada C — Dano acumulado (regra de Miner):
+```
+carga = w1·(rpm/limite) + w2·(boost/boostMax) + w3·(T/Tmax) + w4·(intensidadeKnock)
+dano += (carga)^3 × desgasteBase / qualidade
+falha quando dano >= 1 − toleranciaOculta
+```
+A peça que cruzar primeiro define o que quebrou. A causa do relatório é o fator de maior contribuição nas últimas N voltas.
+
+### 6.4 Os 8 modos de falha
+
+| # | Falha | Causa técnica | Sinal de aviso | Parâmetro do jogador |
+|---|---|---|---|---|
+| 1 | Pistão fundido | Detonação (mistura pobre + avanço alto + EGT alta) | Sensor de knock, EGT subindo | AFR, avanço, boost |
+| 2 | Anel quebrado | Detonação prolongada, fadiga térmica | Consumo de óleo, compressão caindo | AFR, qualidade do pistão |
+| 3 | Junta do cabeçote / empenamento | Superaquecimento, boost alto, radiador pequeno | Temperatura da água, perda de potência | Radiador, boost, duração |
+| 4 | Flutuação / quebra de mola de válvula | RPM acima do limite, comando agressivo | Queda de potência em alta, ruído | Limite de giro, comando |
+| 5 | Bronzina / mancal | Pressão de óleo baixa, RPM e boost altos, curva | Pressão de óleo, vibração | Bomba de óleo, cárter, RPM |
+| 6 | Turbo (overspeed / eixo) | Boost fora do mapa, escape restrito, calor residual | Rotação do turbo, temperatura | Boost, escape, resfriamento |
+| 7 | Virabrequim / biela | Fadiga por ciclos de alto torque | Vibração crescente | Material, limite de giro |
+| 8 | Câmbio / embreagem | Torque acima da capacidade, largada agressiva | Patinação, temperatura | Relação de câmbio, embreagem |
+
+### 6.5 Exemplo de causalidade
+
+| Config | Potência | EGT | Dano/volta | Quebra esperada |
+|---|---|---|---|---|
+| AFR 12.5 · avanço 28° · 7.000 rpm | 380 cv | 820 °C | 0.003 | ~330 voltas (nunca em corrida) |
+| AFR 13.9 · avanço 36° · 7.400 rpm | 445 cv | 985 °C | 0.021 | ~48 voltas → pistão 3 fundido |
+
+Relatório gerado:
+> Falha: pistão 3 — fusão por detonação. Mistura pobre (AFR 13.9) + avanço 36° acima de 7.200 rpm elevaram o EGT a 985 °C por 14 voltas. Detonação detectada nas voltas 31–34, ignorada. Dano acumulado: 1.02.
+
+### 6.6 Avisar antes de matar
+
+- Telemetria ao vivo (EGT, óleo, água, vibração)
+- Feed de rádio ("detonação detectada", "pressão de óleo baixa")
+- Barra de desgaste por peça com previsão de voltas restantes
+- Teste de resistência no dinamômetro (custa tempo/dinheiro, roda 100 voltas) revela o ponto fraco antes da corrida
+- Confiabilidade estimada em % no pré-corrida (probabilidade só comunica risco; não decide a falha)
+
+---
+
+## 7. FASES DE DESENVOLVIMENTO
+
+Cada fase termina buildando, testada e jogável.
+
+| Fase | Entrega | Critério de pronto |
+|---|---|---|
+| 0. Fundação | scaffold, tokens, tipos, schema de save com estado por peça, store, RNG seed, harness Vitest | tsc limpo, build limpo, app vazio navegável |
+| 1. Núcleo físico (headless) | thermal, knock, damage, failure, dyno, teste de resistência — sem UI | testes: config segura não quebra em 300 voltas; config agressiva quebra na volta esperada (±2) |
+| 2. Gancho jogável | Workshop (montar motor) + Dyno (curva + teste de resistência) | montar, ver curva mudar, ver dano subir, ver relatório |
+| 3. Gestão | garagem, finanças, contratos, árvore de R&D | comprar peça, desenvolver, falir por má gestão |
+| 4. Corrida | sim volta a volta com desgaste, telemetria, rádio, relatório pós-corrida | corrida completa com quebra causal explicada |
+| 5. Temporada | calendário, pontos, progressão, save versionado + migração | salvar, fechar, reabrir e continuar |
+| 6. Polimento | balanceamento, onboarding, áudio, deploy | link público jogável |
+
+Fases 1 e 2 são o coração. Fases 3 e 5 são volume → IA mais barata.
+
+---
+
+## 8. O QUE CADA IA VAI FAZER (DETALHADO)
+
+### 8.1 Muse Ember 1.1 — o arquiteto / dono da física
+ID: opencode/muse-ember-1.1-free
+Config: high no dia a dia; xhigh nas Fases 0, 1, 2, 4.
+
+O que faz:
+- Definir e manter os tipos (game/types/*: engine, car, part, season, economy, failure)
+- Escrever 100% de game/sim/: rng, thermal, knock, damage, dyno, race, economy, season, failure
+- Fechar as fórmulas e o balanceamento (números em data/rules.json)
+- Implementar save.ts com schema versionado + migração
+- Escrever os golden tests ("esta config quebra na volta ~48 ±2")
+- Revisar o código produzido por DeepSeek/Hy4 antes de integrar
+- Caçar bugs de lógica e de determinismo
+- Na Fase 6: balancear o jogo (curvas, preços, dificuldade)
+
+Entregáveis por fase:
+- Fase 0: types/, state/save.ts, sim/rng.ts, setup de testes
+- Fase 1: sim/thermal.ts, knock.ts, damage.ts, failure.ts, dyno.ts + golden tests
+- Fase 2: integração dyno↔UI, ajuste de curvas
+- Fase 3: sim/economy.ts, R&D
+- Fase 4: sim/race.ts, telemetria, relatório de falha
+- Fase 5: revisão da migração de save
+- Fase 6: balanceamento final
+
+Proibições:
+- Não escreve CSS nem componente de tela
+- Não adiciona dependência
+- Não usa Math.random() em nenhum lugar de sim/ (só rng.ts com seed)
+
+### 8.2 DeepSeek V4.1 Flash — o operário
+ID: opencode/deepseek-v4.1-flash-free
+Config: padrão.
+
+O que faz:
+- Construir todos os componentes de UI (ui/*: Button, Panel, Slider, StatBar, Tabs, Modal, Table, Chart, Gauge, AlertFeed)
+- Construir as telas (screens/*) em cima dos contratos de tipos do Muse
+- Escrever CSS e tokens
+- Preencher os JSONs de conteúdo (~40 peças, 6 equipes, 10 pistas, pilotos)
+- Telas CRUD: garagem, finanças, contratos, calendário, standings
+- Telas de corrida (Canvas 2D) e HUD, seguindo spec do Muse
+- Testes simples de componente e fixtures
+- Refactors e documentação
+
+Entregáveis por fase:
+- Fase 0: scaffold, tokens, CSS base
+- Fase 2: Workshop, Dyno, sliders, gráfico SVG
+- Fase 3: tabelas de finanças/contratos, 40 peças em JSON
+- Fase 4: tela de corrida + HUD + rádio
+- Fase 5: calendário, standings, tela de save
+- Fase 6: onboarding, CSS final, áudio
+
+Proibições:
+- Não toca em game/sim/ nem em game/types/
+- Não inventa fórmula nem número de balanceamento
+- Não instala dependência
+
+### 8.3 Nemotron 3.5 Super VL — o olho / QA visual
+ID: opencode/nemotron-3.5-super-vl-free
+Config: padrão.
+
+O que faz (é o único que "enxerga" imagem):
+- Comparar prints do app com o reel de referência
+- Auditar layout: hierarquia, contraste, espaçamento, texto cortado, botão pequeno
+- Revisar telas antes de considerar a fase pronta
+- Apontar inconsistências visuais entre telas
+- Validar o gráfico de dyno e a telemetria (legibilidade)
+
+Quando é chamado: ao fim das Fases 2, 4 e 6 (e sob demanda).
+
+Proibições:
+- Não escreve código; só entrega lista de problemas priorizada (bloqueante / importante / cosmético)
+
+### 8.4 Hy4 Flash — o mensageiro
+ID: opencode/hy4-flash-free
+Config: rápido.
+
+O que faz:
+- Tarefas de 1 arquivo: renomear, corrigir import, ajustar texto
+- Gerar nomes e flavor text (peças, equipes, pilotos, pistas, rádio)
+- Pequenas correções de TypeScript e lint
+- Perguntas pontuais e tarefas descartáveis
+
+Proibições:
+- Não faz tarefa que atravessa mais de 2 arquivos
+- Não toca em sim/
+
+### 8.5 Iceman — o reserva
+ID: opencode/iceman-free
+Config: padrão.
+
+O que faz:
+- Fallback quando Muse ou DeepSeek falharem/travarem
+- Segunda opinião em bug de lógica difícil
+- Tarefas de integração quando o contexto do principal estourar
+
+### 8.6 Grok Imagine Image 2.0 — arte de ambientação
+ID: opencode/grok-imagine-image-2.0
+Config: —
+
+O que faz:
+- Fundo da oficina, pôsteres de época, texturas, concept de carro
+- Arte de tela de título / menu
+
+Proibições:
+- Não gera asset crítico de UI (ícone, botão, número)
+- Não gera sprite com fundo branco para gameplay (usar SVG/CSS)
+- Não substitui design do Pencil
+
+Observação: Veo 3.1 / Seedance 2.5 existem no catálogo, mas NÃO entram no MVP (só se um dia houver trailer).
+
+### 8.7 Pencil (MCP) — o designer
+Ferramenta: pencil
+
+O que faz:
+- Desenhar as telas como .pen antes de codar: Workshop, Dyno, Corrida, Finanças
+- Produzir a spec visual (grid, espaçamento, hierarquia) que DeepSeek implementa
+- Validar o design do fluxo de montagem do motor
+- Servir de referência para o Nemotron comparar
+
+Quando: antes das Fases 2, 4 e 6.
+
+Proibições:
+- Não gera código de produção; é fonte de design
+
+### 8.8 Big Pickle — o maestro
+ID: opencode/big-pickle
+
+O que faz:
+- Dono do plano e da consistência entre fases
+- Escrever a spec de cada tarefa (objetivo, arquivos, contrato de tipos, critérios de aceite, como testar)
+- Despachar para a IA certa
+- Integrar entregas e rodar tsc → vitest → build
+- Manter o save schema e as regras de despacho
+- Fazer o deploy final
+- Bloquear mudanças que violem os pilares (ex: random em sim/)
+
+---
+
+## 9. MATRIZ FASE × IA
+
+| Fase | Muse Ember | DeepSeek | Nemotron | Hy4 | Iceman | Grok | Pencil | Big Pickle |
+|---|---|---|---|---|---|---|---|---|
+| 0 Fundação | tipos, save, rng, harness | scaffold, tokens, CSS | — | — | — | — | wireframe | spec + integração |
+| 1 Núcleo físico | física + golden tests | fixtures | — | — | reserva | — | — | build/teste |
+| 2 Gancho | integração dyno | Workshop, Dyno, sliders | auditoria | textos | — | fundo oficina | design das telas | spec + integração |
+| 3 Gestão | economia, R&D | telas, 40 peças JSON | — | nomes | — | — | — | build/teste |
+| 4 Corrida | race + telemetria | corrida, HUD, rádio | auditoria | — | reserva | — | layout pista | spec + integração |
+| 5 Temporada | revisão | calendário, standings, save | — | — | reserva | — | — | migração |
+| 6 Polimento | balanceamento | onboarding, áudio, CSS | UX | — | — | key art | revisão visual | deploy |
+
+---
+
+## 10. PROTOCOLO DE TRABALHO ENTRE AS IAS
+
+### 10.1 Regras de despacho
+
+1. Um dono por pasta. Muse = game/sim + game/types. DeepSeek = ui + screens + data. Ninguém cruza.
+2. Nada de subagente paralelo no mesmo arquivo. Paralelize só arquivos diferentes.
+3. Toda entrega passa por: tsc --noEmit → vitest → npm run build → print da tela.
+4. Arte: SVG/CSS em código primeiro; Grok só ambientação.
+5. Dependência nova só com aprovação (Big Pickle).
+6. Save versionado desde a Fase 0.
+7. Nenhuma IA além do Muse toca em sim/. Se a UI precisa de dado novo, pede ao Muse.
+
+### 10.2 Formato de handoff (spec de tarefa)
+
+Cada tarefa despachada deve conter:
+- Objetivo (1 frase)
+- Arquivos que pode criar/editar (lista fechada)
+- Contrato de tipos (assinaturas de entrada/saída)
+- Critérios de aceite (testáveis)
+- Como verificar (comando + o que olhar)
+- O que NÃO fazer
+
+### 10.3 Exemplo de spec para o Muse
+
+Objetivo: implementar sim/damage.ts com acumulação de dano pela regra de Miner.
+Arquivos: src/game/sim/damage.ts, src/game/sim/damage.test.ts (somente).
+Contrato: applyWear(part: PartInstance, load: Load, rules: Rules): PartInstance; isFailed(part): boolean.
+Critérios: determinístico; sem Math.random; config segura > 300 voltas; config agressiva quebra em 48 ±2.
+Não fazer: não criar UI, não alterar types existentes sem avisar.
+
+### 10.4 Exemplo de spec para o DeepSeek
+
+Objetivo: tela do Dyno consumindo getDynoCurve() e runEnduranceTest() do Muse.
+Arquivos: src/screens/Dyno/*, src/ui/Chart.tsx, src/ui/Gauge.tsx.
+Contrato: usar os tipos exportados de game/types e game/sim; não recalcular nada.
+Critérios: gráfico desenha a curva; botão de teste mostra resultado e desgaste; erro tratado.
+Não fazer: não tocar em sim/, não inventar números, não instalar lib.
+
+---
+
+## 11. VERIFICAÇÃO E ANTI-REGRESSÃO
+
+- Golden tests do núcleo: "esta config deve quebrar na volta ~48 (±2)".
+- Determinismo: mesma seed + mesma config = mesmo resultado byte a byte.
+- Replay: salvar seed + inputs de uma corrida e reproduzir.
+- Teste de 300 voltas: config conservadora nunca quebra.
+- Nenhum magic number fora de data/rules.json.
+- Nenhum Math.random() fora de sim/rng.ts (verificável por grep no CI).
+
+---
+
+## 12. RISCOS E PENDÊNCIAS
+
+Riscos:
+| Risco | Mitigação |
+|---|---|
+| IA "simplificar" e sortear falha | Pilar no briefing + golden tests + revisão do Muse + grep de Math.random |
+| Realismo virar punição invisível | Avisos progressivos + teste de resistência + relatório causal |
+| Escopo grande demais | MVP travado; fases 1 e 2 primeiro |
+| Modelos free estourarem contexto | arquivos pequenos, 1 componente por arquivo |
+| Save quebrar entre versões | schema versionado desde a Fase 0 |
+| Balanceamento evaporar | fórmulas só em sim/, números só em rules.json |
+
+Pendências (decidir antes da Fase 2):
+- Nome do jogo
+- Idioma da interface (PT-BR, EN ou os dois)
+- Paleta visual e tipografia (definir no Pencil)
+- Nível de dificuldade padrão
+
+---
+
+## 13. BRIEFING PARA COLAR EM CADA SESSÃO
+
+Pilar: falhas causais e determinísticas. Nenhuma quebra é sorteada em tempo de execução. Cada peça acumula dano segundo uma função determinística de carga térmica, esforço mecânico e detonação. A quebra ocorre quando o dano acumulado atinge o limite da peça. Aleatoriedade só é permitida em condições iniciais (tolerância de fabricação por peça, clima, agressividade do piloto) e em ruído de sensor — nunca no desfecho. Toda falha deve emitir avisos progressivos antes de ocorrer e gerar um relatório pós-corrida explicando a causa dominante. Simulação determinística com seed, coberta por testes automatizados. Stack: Vite + TS + React + Zustand, sem engine de jogo. Não adicionar dependências sem aprovação. Arquivos < 200 linhas, 1 componente por arquivo.
+
+---
+
+## 14. PRÓXIMO PASSO
+
+Detalhar a Fase 0 + Fase 1 em spec executável (arquivos exatos, tipos, fórmulas fechadas e casos de golden test) e então trocar para o agente de build.

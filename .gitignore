@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# pipeline runtime
+.pipeline/
+notes/visual/
+coverage/
+
+# editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
