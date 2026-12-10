@@ -25,35 +25,40 @@ export default Plugin.define({
 
     const flag = join(runtime, "selftest.run")
     if (!existsSync(flag)) return
-    rmSync(flag, { force: true })
 
-    try {
-      const created = await ctx.session.create({
-        location: { directory: PROJ },
-        title: "pipeline selftest",
-        agent: "build",
-        model: { providerID: "opencode", id: "hy4-flash-free" },
-        permissions: [
-          { action: "edit", resource: "*", effect: "deny" },
-          { action: "edit", resource: "src/**", effect: "allow" },
-        ],
-      })
-      log(`session created ${created.id} agent=${created.agent} model=${JSON.stringify(created.model)}`)
+    // Never block setup: run after the plugin finishes loading.
+    setTimeout(() => {
+      void (async () => {
+        rmSync(flag, { force: true })
+        try {
+          const created = await ctx.session.create({
+            location: { directory: PROJ },
+            title: "pipeline selftest",
+            agent: "build",
+            model: { providerID: "opencode", id: "hy4-flash-free" },
+            permissions: [
+              { action: "edit", resource: "*", effect: "deny" },
+              { action: "edit", resource: "src/**", effect: "allow" },
+            ],
+          })
+          log(`selftest session ${created.id}`)
 
-      await ctx.session.prompt({ sessionID: created.id, text: "Responda apenas: OK" })
-      log("prompt sent")
+          await ctx.session.prompt({ sessionID: created.id, text: "Responda apenas: OK" })
+          log("selftest prompt admitted")
 
-      await ctx.session.wait({ sessionID: created.id })
-      log("wait returned")
+          await ctx.session.wait({ sessionID: created.id })
+          log("selftest wait returned")
 
-      const messages = await ctx.session.context({ sessionID: created.id })
-      log(`context messages=${messages.length}`)
-      log(JSON.stringify(messages.slice(-3)))
+          const messages = await ctx.session.context({ sessionID: created.id })
+          log(`selftest context messages=${messages.length}`)
+          log(JSON.stringify(messages.slice(-3)))
 
-      await ctx.session.remove({ sessionID: created.id })
-      log("session removed")
-    } catch (error) {
-      log(`selftest error: ${String(error)}`)
-    }
+          await ctx.session.remove({ sessionID: created.id })
+          log("selftest removed")
+        } catch (error) {
+          log(`selftest error: ${String(error)}`)
+        }
+      })()
+    }, 1500)
   },
 })

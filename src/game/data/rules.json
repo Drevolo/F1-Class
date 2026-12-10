@@ -1,0 +1,45 @@
+{
+  "damage": {
+    "wRpm": 0.4,
+    "wBoost": 0.3,
+    "wTemp": 0.25,
+    "wKnock": 1.2,
+    "exponent": 3,
+    "warningAt": 0.7,
+    "criticalAt": 0.9
+  },
+  "thermal": {
+    "ambientC": 25,
+    "baseEgtC": 650,
+    "egtPerPower": 220,
+    "egtPerLean": 18,
+    "egtPerKnock": 120,
+    "kPower": 0.08,
+    "kKnock": 18,
+    "kLean": 6,
+    "kCool": 0.035,
+    "afrStoichRef": 12.8,
+    "oilPressureBase": 4.5,
+    "oilPressureMin": 0.8
+  },
+  "knock": {
+    "afrLeanThreshold": 13.2,
+    "afrLeanPerUnit": 0.18,
+    "advanceThresholdDeg": 30,
+    "advancePerDeg": 0.04,
+    "tempThresholdC": 920,
+    "tempPer10C": 0.06
+  },
+  "dyno": {
+    "rpmStep": 250,
+    "idleRpm": 1500,
+    "torqueFalloffStart": 0.82
+  },
+  "endurance": {
+    "laps": 100,
+    "lapSeconds": 5,
+    "defaultRpm": 7000,
+    "coolingFactor": 1.0,
+    "speedFactor": 1.0
+  }
+}

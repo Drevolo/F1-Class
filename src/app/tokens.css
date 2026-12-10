@@ -1,0 +1,51 @@
+:root {
+  /* era de ouro: óleo, latão, papel de oficina, vermelho corrida */
+  --bg: #141210;
+  --bg-elev: #1d1916;
+  --bg-panel: #23201c;
+  --line: #3a342c;
+  --line-strong: #6b5a3a;
+  --brass: #c9a86a;
+  --brass-dim: #8a734a;
+  --ink: #e8e0d0;
+  --ink-muted: #a89e8c;
+  --red: #c4452f;
+  --green: #6a9a5a;
+  --amber: #d4a040;
+
+  --font-display: "Georgia", "Times New Roman", serif;
+  --font-body: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  --font-mono: "Consolas", "Courier New", monospace;
+
+  --radius: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
