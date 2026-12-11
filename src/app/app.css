@@ -217,3 +217,14 @@
   .screen-grid { grid-template-columns: 1fr; }
   .part-row { grid-template-columns: 1fr; gap: 4px; }
 }
+.table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.table th, .table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.table th { color: var(--ink-muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+.row-current td { color: var(--brass); background: #2a241b; }
+.shop-list { display: flex; flex-direction: column; gap: 8px; }
+.shop-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed #332d26; }
+.shop-name { font-size: 12px; color: var(--ink); }
+.shop-meta { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+.installed-part { min-width: 0; }
+.installed-name { font-size: 13px; color: var(--ink); }
+.installed-meta { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }

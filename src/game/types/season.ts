@@ -1,4 +1,4 @@
-export interface Track {
+﻿export interface Track {
   id: string;
   name: string;
   country: string;
@@ -12,8 +12,27 @@ export interface SeasonCalendarEntry {
   completed: boolean;
 }
 
+export interface RaceResultRecord {
+  round: number;
+  trackId: string;
+  position: number; // 0 = DNF
+  points: number;
+  prizeMoney: number;
+  totalTimeSec: number;
+  failed: boolean;
+}
+
+export interface StandingEntry {
+  teamId: string;
+  name: string;
+  points: number;
+  wins: number;
+}
+
 export interface SeasonState {
   year: number;
   round: number;
   calendar: SeasonCalendarEntry[];
+  history: RaceResultRecord[];
+  standings: StandingEntry[];
 }
