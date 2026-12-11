@@ -32,19 +32,23 @@ export function App() {
           <span className="brand-name">CLASS</span>
           <span className="brand-era">ERA DE OURO</span>
         </div>
-        <div className="topbar-status">Protótipo — Fase 5 (1985: oficina, corrida, calendário)</div>
+        <div className="topbar-status">
+          <span className="topbar-season">TEMPORADA 1985 / RODADA 07</span>
+          <span className="topbar-cash">SALDO $48.500</span>
+        </div>
       </header>
 
       <div className="shell">
-        <nav className="nav">
-          {SCREENS.map((s) => (
+        <nav className="nav" aria-label="Navegação principal">
+          <div className="nav-section">GERENCIAMENTO</div>
+          {SCREENS.map((s, i) => (
             <button
               key={s.id}
               type="button"
               className={`nav-item${screen === s.id ? ' active' : ''}`}
               onClick={() => setScreen(s.id)}
             >
-              <span className="nav-index">{String(SCREENS.findIndex((x) => x.id === s.id) + 1).padStart(2, '0')}</span>
+              <span className="nav-index">{String(i + 1).padStart(2, '0')}</span>
               <span className="nav-label">{s.label}</span>
             </button>
           ))}

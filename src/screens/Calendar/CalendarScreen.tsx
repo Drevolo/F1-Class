@@ -10,7 +10,7 @@ export function CalendarScreen() {
     <div className="screen-grid single">
       <Panel title={`Calendário ${season.year} — Temporada F1`}>
         <p className="hint">Rodada atual: {season.round > season.calendar.length ? 'Temporada encerrada' : `#${season.round}`}</p>
-        <table className="table">
+        <div className="table-wrap"><table className="table">
           <thead>
             <tr><th>#</th><th>Grande Prêmio</th><th>País</th><th>Voltas</th><th>Status</th></tr>
           </thead>
@@ -29,7 +29,7 @@ export function CalendarScreen() {
               );
             })}
           </tbody>
-        </table>
+        </table></div>
         <div className="actions" style={{ marginTop: 12 }}>
           <button className="btn btn-primary" type="button" onClick={() => setScreen('race')}>Ir para Corrida</button>
           <button className="btn" type="button" onClick={() => setScreen('standings')}>Ver Classificação</button>

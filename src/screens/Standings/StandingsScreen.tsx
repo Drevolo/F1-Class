@@ -9,7 +9,7 @@ export function StandingsScreen() {
   return (
     <div className="screen-grid">
       <Panel title={`Classificação ${season.year}`}>
-        <table className="table">
+        <div className="table-wrap"><table className="table">
           <thead>
             <tr><th>Pos</th><th>Equipe</th><th>Pts</th><th>Vit</th></tr>
           </thead>
@@ -23,7 +23,7 @@ export function StandingsScreen() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <p className="hint">Pontuação 1985: 9-6-4-3-2-1. MVP: classificação do jogador registrada por etapa.</p>
       </Panel>
 
@@ -31,7 +31,7 @@ export function StandingsScreen() {
         {season.history.length === 0 ? (
           <p className="muted">Nenhuma corrida registrada ainda.</p>
         ) : (
-          <table className="table">
+          <div className="table-wrap"><table className="table">
             <thead><tr><th>#</th><th>GP</th><th>Pos</th><th>Pts</th><th>Prêmio</th></tr></thead>
             <tbody>
               {season.history.map((h) => {
@@ -47,7 +47,7 @@ export function StandingsScreen() {
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Panel>
     </div>
