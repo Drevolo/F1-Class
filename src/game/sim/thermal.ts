@@ -1,4 +1,4 @@
-import type { EngineState } from '@/game/types';
+﻿import type { EngineState } from '@/game/types';
 import { clamp } from './clamp';
 import type { ThermalRules } from './rules';
 

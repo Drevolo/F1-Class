@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { computeKnock } from '@/game/sim/knock';
 import rules from '@/game/data/rules.json';
 
@@ -10,6 +10,7 @@ describe('knock', () => {
       advanceDeg: 28,
       rpm: 7000,
       redlineRpm: 7400,
+      boostBar: 0.8,
       rules: rules.knock,
     });
     expect(res.knockLevel).toBe(0);
@@ -23,9 +24,11 @@ describe('knock', () => {
       advanceDeg: 36,
       rpm: 7400,
       redlineRpm: 7400,
+      boostBar: 1.2,
       rules: rules.knock,
     });
     expect(res.knockLevel).toBeGreaterThan(0.3);
     expect(res.warning).toBe(true);
   });
 });
+

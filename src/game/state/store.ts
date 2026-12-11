@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createDefaultSave, deserialize, serialize, type SaveGame } from './save';
 import { createPartInstance, createPurchasedPartInstance } from './engine';
 import { getPartById } from '@/game/data/parts';
+import { getEngineKitById } from '@/game/data/engineKits';
 import type { PartInstance } from '@/game/types';
 
 export type ScreenId =
@@ -25,6 +26,7 @@ interface GameSlice {
   resetEngineWear: () => void;
   buyPart: (specId: string) => { ok: boolean; message: string };
   installInventoryPart: (slot: string, inventoryIndex: number) => void;
+  applyEngineKit: (kitId: string) => void;
 }
 
 interface UiSlice {
@@ -101,6 +103,25 @@ export const useAppStore = create<AppStore>((set, get) => ({
           ...state.save,
           inventory: inv,
           engine: { ...state.save.engine, parts: { ...state.save.engine.parts, [slot]: part } },
+        },
+      };
+    }),
+  applyEngineKit: (kitId: string) =>
+    set((state) => {
+      const kit = getEngineKitById(kitId);
+      if (!kit) return state;
+      const parts: Record<string, PartInstance> = {};
+      for (const [slot, inst] of Object.entries(kit.config.parts)) parts[slot] = { ...inst };
+      return {
+        save: {
+          ...state.save,
+          engine: {
+            parts,
+            afr: kit.config.afr,
+            advanceDeg: kit.config.advanceDeg,
+            boostTarget: kit.config.boostTarget,
+            redlineRpm: kit.config.redlineRpm,
+          },
         },
       };
     }),

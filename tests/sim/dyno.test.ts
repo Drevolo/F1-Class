@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { getDynoCurve } from '@/game/sim/dyno';
 import type { EngineConfig, PartSpec } from '@/game/types';
 import rules from '@/game/data/rules.json';
@@ -34,6 +34,21 @@ const specs: PartSpec[] = [
     cost: 1000,
     baseWear: 0.001,
   },
+  {
+    id: 'turbo-test',
+    name: 'Turbo Teste',
+    slot: 'turbo',
+    category: 'engine',
+    basePower: 30,
+    baseTorque: 30,
+    rpmLimit: 150000,
+    boostMax: 1.5,
+    tempMaxC: 980,
+    reliability: 0.85,
+    weightKg: 10,
+    cost: 1000,
+    baseWear: 0.002,
+  },
 ];
 
 const config: EngineConfig = {
@@ -52,7 +67,7 @@ describe('dyno', () => {
     expect(curve.peakTorqueNm).toBeGreaterThan(0);
   });
 
-  it('more boost yields more power', () => {
+  it('more boost yields more power (when turbo supports it)', () => {
     const low = getDynoCurve({ ...config, boostTarget: 0.2 }, specs, rules);
     const high = getDynoCurve({ ...config, boostTarget: 1.2 }, specs, rules);
     expect(high.peakPowerCv).toBeGreaterThan(low.peakPowerCv);

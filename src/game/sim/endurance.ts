@@ -1,4 +1,4 @@
-import type { EngineConfig, EngineState, PartInstance, PartSpec } from '@/game/types';
+﻿import type { EngineConfig, EngineState, PartInstance, PartSpec } from '@/game/types';
 import { applyWear, type DamageFactors } from './damage';
 import { buildFailureReport, type FailureContext } from './failure';
 import { computeKnock } from './knock';
@@ -37,6 +37,8 @@ export function runEnduranceTest(
   const laps = lapsOverride ?? rules.endurance.laps;
   // Stress test runs at configured redline (deterministic, matches spec examples).
   const rpm = Math.max(rules.dyno.idleRpm, config.redlineRpm);
+  const boostCap = specs.reduce((m, s) => Math.max(m, s.boostMax), 0);
+  const boost = Math.min(Math.max(0, config.boostTarget), boostCap);
   let state: EngineState = createInitialEngineState(rules.thermal);
   const parts = cloneParts(config.parts);
   const snapshots: EnduranceSnapshot[] = [];
@@ -52,6 +54,7 @@ export function runEnduranceTest(
       advanceDeg: config.advanceDeg,
       rpm,
       redlineRpm: config.redlineRpm,
+      boostBar: boost,
       rules: rules.knock,
     });
 
@@ -69,7 +72,7 @@ export function runEnduranceTest(
 
     collectWarnings(warnings, lap, knock.knockLevel, state, tempMaxC);
 
-    const fail = stepDamage(parts, specs, config, rpm, state, knock.knockLevel, rules, factorHistory, warnings, lap);
+    const fail = stepDamage(parts, specs, config, rpm, boost, state, knock.knockLevel, rules, factorHistory, warnings, lap);
     snapshots.push(snapshot(lap, rpm, state, knock.knockLevel, parts));
 
     if (fail) {
@@ -86,6 +89,7 @@ function stepDamage(
   specs: PartSpec[],
   config: EngineConfig,
   rpm: number,
+  boostBar: number,
   state: EngineState,
   knockLevel: number,
   rules: Rules,
@@ -99,7 +103,7 @@ function stepDamage(
     if (!part) continue;
     const res = applyWear({
       part, spec, rpm,
-      boostBar: config.boostTarget,
+      boostBar,
       tempC: state.tempC,
       knockLevel,
       rules: rules.damage,
@@ -118,7 +122,7 @@ function stepDamage(
         factors: sumFactors(history[spec.id]),
         lap, rpm,
         redlineRpm: config.redlineRpm,
-        boostBar: config.boostTarget,
+        boostBar,
         tempC: state.tempC,
         egtC: state.egtC,
         knockLevel,

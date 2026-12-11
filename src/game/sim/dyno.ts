@@ -29,7 +29,9 @@ function computePoint(rpm: number, config: EngineConfig, specs: PartSpec[], rule
       : 1 - (rpmRatio - falloffStart) * 0.9;
   const afrMod = afrModifier(config.afr);
   const advanceMod = advanceModifier(config.advanceDeg);
-  const boostMod = 1 + Math.max(0, config.boostTarget) * 0.12;
+  const boostCapacity = maxBoostCapacity(specs);
+  const effectiveBoost = Math.min(Math.max(0, config.boostTarget), boostCapacity);
+  const boostMod = 1 + effectiveBoost * 0.18;
 
   const torqueNm = Math.max(
     0,
@@ -37,6 +39,12 @@ function computePoint(rpm: number, config: EngineConfig, specs: PartSpec[], rule
   );
   const powerCv = Math.max(0, (torqueNm * rpm) / 7023);
   return { rpm, torqueNm: round2(torqueNm), powerCv: round2(powerCv) };
+}
+
+function maxBoostCapacity(specs: PartSpec[]): number {
+  let max = 0;
+  for (const s of specs) if (s.boostMax > max) max = s.boostMax;
+  return max;
 }
 
 function afrModifier(afr: number): number {
