@@ -1,5 +1,6 @@
 import type { EngineConfig, PartInstance, PartSpec } from '@/game/types';
 import { PARTS } from '@/game/data/parts';
+import { createRng, randRange } from '@/game/sim/rng';
 
 export const DEFAULT_ENGINE_SLOTS = [
   'block',
@@ -14,14 +15,15 @@ export const DEFAULT_ENGINE_SLOTS = [
   'oilPump',
 ] as const;
 
+// Baseline 1985: V6 Turbo 1.5L (regulamento 1985 permite 1.5T ou 3.0 NA)
 const DEFAULT_PART_IDS: Record<(typeof DEFAULT_ENGINE_SLOTS)[number], string> = {
-  block: 'block-iron',
-  head: 'head-stock',
-  pistons: 'pistons-cast',
+  block: 'block-v6t',
+  head: 'head-v6t-stock',
+  pistons: 'pistons-forged',
   crankshaft: 'crank-stock',
-  intake: 'intake-single',
-  turbo: 'turbo-none',
-  exhaust: 'exhaust-stock',
+  intake: 'intake-injection-t',
+  turbo: 'turbo-single',
+  exhaust: 'exhaust-race',
   ecu: 'ecu-stock',
   radiator: 'radiator-std',
   oilPump: 'oil-stock',
@@ -29,6 +31,18 @@ const DEFAULT_PART_IDS: Record<(typeof DEFAULT_ENGINE_SLOTS)[number], string> = 
 
 export function createPartInstance(specId: string): PartInstance {
   return { specId, quality: 1, damage: 0, hiddenTolerance: 0.01, totalLaps: 0 };
+}
+
+// Deterministic "manufacturing tolerance" per purchase (not per tick).
+export function createPurchasedPartInstance(
+  specId: string,
+  seed: number,
+  purchaseIndex: number,
+): PartInstance {
+  const rng = createRng((seed ^ ((purchaseIndex + 1) * 2654435761)) >>> 0);
+  const quality = Number(randRange(rng, 0.97, 1.03).toFixed(4));
+  const hiddenTolerance = Number(randRange(rng, 0, 0.03).toFixed(4));
+  return { specId, quality, damage: 0, hiddenTolerance, totalLaps: 0 };
 }
 
 export function createDefaultEngine(): EngineConfig {

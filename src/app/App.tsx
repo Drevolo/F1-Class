@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { WorkshopScreen } from '@/screens/Workshop/WorkshopScreen';
 import { DynoScreen } from '@/screens/Dyno/DynoScreen';
+import { GarageScreen } from '@/screens/Garage/GarageScreen';
+import { FinanceScreen } from '@/screens/Finance/FinanceScreen';
 import { PlaceholderScreen } from '@/screens/Placeholder/PlaceholderScreen';
 
 const SCREENS = [
@@ -46,12 +48,12 @@ export function App() {
           <h1 className="screen-title">{SCREENS.find((s) => s.id === screen)?.label}</h1>
           {screen === 'workshop' && <WorkshopScreen />}
           {screen === 'dyno' && <DynoScreen />}
-          {screen === 'garage' && <PlaceholderScreen title="Garagem" description="Gestão de carro e peças (Fase 3)." />}
+          {screen === 'garage' && <GarageScreen />}
           {screen === 'rnd' && <PlaceholderScreen title="P&D" description="Árvore de desenvolvimento (Fase 3)." />}
           {screen === 'calendar' && <PlaceholderScreen title="Calendário" description="Temporada e eventos (Fase 5)." />}
           {screen === 'race' && <PlaceholderScreen title="Corrida" description="Simulação de corrida e telemetria (Fase 4)." />}
           {screen === 'standings' && <PlaceholderScreen title="Classificação" description="Pontos e campeonato (Fase 5)." />}
-          {screen === 'finance' && <PlaceholderScreen title="Finanças" description="Patrocínio, custos e saldo (Fase 3)." />}
+          {screen === 'finance' && <FinanceScreen />}
         </main>
       </div>
     </div>
