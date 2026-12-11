@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { Panel } from '@/ui/Panel';
 import { StatBar } from '@/ui/StatBar';
 import { DynoChart } from './DynoChart';
+import { EngineSchematic } from './EngineSchematic';
 import { useAppStore } from '@/game/state/store';
 import { getInstalledSpecs } from '@/game/state/engine';
 import { getDynoCurve, runEnduranceTest } from '@/game/sim';
+import { getEngineProfile } from '@/game/sim/engineProfile';
 import type { EnduranceResult } from '@/game/sim';
 import rules from '@/game/data/rules.json';
 import type { Rules } from '@/game/sim/rules';
@@ -22,6 +24,7 @@ export function DynoScreen() {
 
   const specs = useMemo(() => getInstalledSpecs(engine), [engine]);
   const curve = useMemo(() => getDynoCurve(engine, specs, typedRules), [engine, specs]);
+  const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
 
   const runTest = () => {
     const r = runEnduranceTest(engine, specs, typedRules, seed, laps);
@@ -36,15 +39,36 @@ export function DynoScreen() {
     <div className="screen-grid">
       <Panel title="Curva de Potência / Torque" right={<span className="muted">Pico: {curve.peakPowerCv.toFixed(0)} cv / {curve.peakTorqueNm.toFixed(0)} Nm</span>}>
         <DynoChart curve={curve} />
+        <div className="engine-profile-strip">
+          <span className="profile-tag"><strong>Motor</strong>{profile.label}</span>
+          <span className="profile-tag"><strong>Layout</strong>{profile.layout} / {profile.cylinders} cil.</span>
+          <span className="profile-tag"><strong>Aspiração</strong>{profile.aspiration === 'turbo' ? `Turbo x${profile.turboCount}` : 'Aspirado NA'}</span>
+          <span className="profile-tag"><strong>Redline real</strong>{profile.redlineRpm} rpm</span>
+          <span className={`profile-tag ${profile.aspiration === 'turbo' ? 'hot' : 'good'}`}><strong>Boost cap</strong>{profile.boostCap.toFixed(1)} bar</span>
+        </div>
         <div className="stats stats-compact">
           <div className="stat"><span className="stat-k">Pico potência</span><span className="stat-v">{curve.peakPowerCv.toFixed(1)} cv</span></div>
           <div className="stat"><span className="stat-k">Pico torque</span><span className="stat-v">{curve.peakTorqueNm.toFixed(1)} Nm</span></div>
-          <div className="stat"><span className="stat-k">Redline</span><span className="stat-v">{engine.redlineRpm} rpm</span></div>
+          <div className="stat"><span className="stat-k">Redline (efetiva)</span><span className="stat-v">{profile.redlineRpm} rpm</span></div>
           <div className="stat"><span className="stat-k">AFR / Avanço</span><span className="stat-v">{engine.afr.toFixed(1)} / {engine.advanceDeg.toFixed(0)}°</span></div>
         </div>
       </Panel>
 
       <div className="stack">
+        <Panel title="Motor / Configuração (visual)">
+          <EngineSchematic
+            profile={profile}
+            boostTarget={engine.boostTarget}
+            afr={engine.afr}
+            advanceDeg={engine.advanceDeg}
+            redlineRpm={profile.redlineRpm}
+            peakPowerCv={curve.peakPowerCv}
+          />
+          <p className="hint" style={{ marginTop: 8 }}>
+            O esquema muda conforme o conjunto: layout/bloco, admissão, turbo(s), boost e ajuste. Use a Oficina para trocar peças.
+          </p>
+        </Panel>
+
         <Panel title="Teste de Resistência (Dinamômetro)">
           <p className="hint">Simula voltas em carga máxima na configuração atual. O desgaste é real e determinístico.</p>
           <label className="slider">

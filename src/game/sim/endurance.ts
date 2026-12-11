@@ -6,6 +6,7 @@ import { createRng } from './rng';
 import type { Rules } from './rules';
 import { createInitialEngineState, stepThermal } from './thermal';
 import { clamp } from './clamp';
+import { effectiveBoostAtRpm, getEngineProfile } from './engineProfile';
 
 export interface EnduranceSnapshot {
   lap: number;
@@ -32,13 +33,11 @@ export function runEnduranceTest(
   seed: number,
   lapsOverride?: number,
 ): EnduranceResult {
-  // RNG created to lock determinism contract (future: ambient/sensor noise).
   createRng(seed);
   const laps = lapsOverride ?? rules.endurance.laps;
-  // Stress test runs at configured redline (deterministic, matches spec examples).
-  const rpm = Math.max(rules.dyno.idleRpm, config.redlineRpm);
-  const boostCap = specs.reduce((m, s) => Math.max(m, s.boostMax), 0);
-  const boost = Math.min(Math.max(0, config.boostTarget), boostCap);
+  const profile = getEngineProfile(config, specs);
+  const rpm = Math.max(rules.dyno.idleRpm, profile.redlineRpm);
+  const boost = effectiveBoostAtRpm(config.boostTarget, profile.boostCap, rpm, profile.redlineRpm, profile.aspiration);
   let state: EngineState = createInitialEngineState(rules.thermal);
   const parts = cloneParts(config.parts);
   const snapshots: EnduranceSnapshot[] = [];
@@ -47,14 +46,15 @@ export function runEnduranceTest(
   const tempMaxC = maxTempMax(specs);
 
   for (let lap = 1; lap <= laps; lap += 1) {
-    const powerFactor = clamp(rpm / Math.max(1, config.redlineRpm), 0.2, 1);
+    const powerFactor = clamp(rpm / Math.max(1, profile.redlineRpm), 0.2, 1);
     const knock = computeKnock({
       egtC: state.egtC,
       afr: config.afr,
       advanceDeg: config.advanceDeg,
       rpm,
-      redlineRpm: config.redlineRpm,
+      redlineRpm: profile.redlineRpm,
       boostBar: boost,
+      aspiration: profile.aspiration,
       rules: rules.knock,
     });
 
@@ -66,13 +66,15 @@ export function runEnduranceTest(
       coolingFactor: rules.endurance.coolingFactor,
       speedFactor: rules.endurance.speedFactor,
       tempMaxC,
+      boostBar: boost,
+      aspiration: profile.aspiration,
       rules: rules.thermal,
     });
     state = { ...state, knockLevel: knock.knockLevel };
 
     collectWarnings(warnings, lap, knock.knockLevel, state, tempMaxC);
 
-    const fail = stepDamage(parts, specs, config, rpm, boost, state, knock.knockLevel, rules, factorHistory, warnings, lap);
+    const fail = stepDamage(parts, specs, rpm, boost, state, knock.knockLevel, rules, factorHistory, warnings, lap, profile.redlineRpm);
     snapshots.push(snapshot(lap, rpm, state, knock.knockLevel, parts));
 
     if (fail) {
@@ -87,7 +89,6 @@ export function runEnduranceTest(
 function stepDamage(
   parts: Record<string, PartInstance>,
   specs: PartSpec[],
-  config: EngineConfig,
   rpm: number,
   boostBar: number,
   state: EngineState,
@@ -96,18 +97,13 @@ function stepDamage(
   history: Record<string, DamageFactors[]>,
   warnings: string[],
   lap: number,
+  redlineRpm: number,
 ): FailureContext | null {
   let ctx: FailureContext | null = null;
   for (const spec of specs) {
     const part = parts[spec.slot];
     if (!part) continue;
-    const res = applyWear({
-      part, spec, rpm,
-      boostBar,
-      tempC: state.tempC,
-      knockLevel,
-      rules: rules.damage,
-    });
+    const res = applyWear({ part, spec, rpm, boostBar, tempC: state.tempC, knockLevel, rules: rules.damage });
     parts[spec.slot] = res.part;
     const arr = history[spec.id] ?? (history[spec.id] = []);
     arr.push(res.factors);
@@ -117,18 +113,7 @@ function stepDamage(
     if (res.warning === 'critical') pushWarn(warnings, `Volta ${lap}: desgaste crítico em ${spec.name} (${pct(res.part.damage)}).`);
 
     if (res.failed && !ctx) {
-      ctx = {
-        spec,
-        factors: sumFactors(history[spec.id]),
-        lap, rpm,
-        redlineRpm: config.redlineRpm,
-        boostBar,
-        tempC: state.tempC,
-        egtC: state.egtC,
-        knockLevel,
-        oilPressureBar: state.oilPressureBar,
-        warnings: [...warnings],
-      };
+      ctx = { spec, factors: sumFactors(history[spec.id]), lap, rpm, redlineRpm, boostBar, tempC: state.tempC, egtC: state.egtC, knockLevel, oilPressureBar: state.oilPressureBar, warnings: [...warnings] };
     }
   }
   return ctx;
@@ -141,14 +126,7 @@ function collectWarnings(warnings: string[], lap: number, knock: number, state: 
 }
 
 function snapshot(lap: number, rpm: number, state: EngineState, knock: number, parts: Record<string, PartInstance>): EnduranceSnapshot {
-  return {
-    lap, rpm,
-    tempC: r2(state.tempC),
-    egtC: r2(state.egtC),
-    knock: r3(knock),
-    oilPressureBar: r2(state.oilPressureBar),
-    damageByPart: Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, r4(p.damage)])),
-  };
+  return { lap, rpm, tempC: r2(state.tempC), egtC: r2(state.egtC), knock: r3(knock), oilPressureBar: r2(state.oilPressureBar), damageByPart: Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, r4(p.damage)])) };
 }
 
 function cloneParts(parts: Record<string, PartInstance>): Record<string, PartInstance> {
@@ -156,16 +134,8 @@ function cloneParts(parts: Record<string, PartInstance>): Record<string, PartIns
   for (const [k, v] of Object.entries(parts)) out[k] = { ...v };
   return out;
 }
-function maxTempMax(specs: PartSpec[]): number {
-  let max = 110;
-  for (const s of specs) if (s.tempMaxC > max) max = s.tempMaxC;
-  return max;
-}
-function sumFactors(list: DamageFactors[]): DamageFactors {
-  const out: DamageFactors = { thermal: 0, mechanical: 0, knock: 0, fatigue: 0 };
-  for (const f of list) { out.thermal += f.thermal; out.mechanical += f.mechanical; out.knock += f.knock; out.fatigue += f.fatigue; }
-  return out;
-}
+function maxTempMax(specs: PartSpec[]): number { let max = 110; for (const s of specs) if (s.tempMaxC > max) max = s.tempMaxC; return max; }
+function sumFactors(list: DamageFactors[]): DamageFactors { const out: DamageFactors = { thermal: 0, mechanical: 0, knock: 0, fatigue: 0 }; for (const f of list) { out.thermal += f.thermal; out.mechanical += f.mechanical; out.knock += f.knock; out.fatigue += f.fatigue; } return out; }
 function pushWarn(list: string[], msg: string): void { if (!list.includes(msg)) list.push(msg); }
 function pct(v: number): string { return `${(v * 100).toFixed(0)}%`; }
 function r2(n: number): number { return Math.round(n * 100) / 100; }

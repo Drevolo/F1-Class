@@ -4,7 +4,7 @@ import { StatBar } from '@/ui/StatBar';
 import { useAppStore } from '@/game/state/store';
 import { getInstalledSpecs } from '@/game/state/engine';
 import { TRACKS, type TrackData } from '@/game/data/tracks';
-import { runRace } from '@/game/sim';
+import { runRace, getEngineProfile } from '@/game/sim';
 import type { RaceResult } from '@/game/sim';
 import rules from '@/game/data/rules.json';
 import type { Rules } from '@/game/sim/rules';
@@ -21,8 +21,10 @@ export function RaceScreen() {
   const [trackId, setTrackId] = useState<string>(TRACKS[0]?.id ?? 'monza');
   const [result, setResult] = useState<RaceResult | null>(null);
   const [msg, setMsg] = useState('');
+  const [viewLap, setViewLap] = useState<number>(0);
 
   const specs = useMemo(() => getInstalledSpecs(engine), [engine]);
+  const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
   const currentEntry = season.calendar.find((c) => c.round === season.round);
   const effectiveTrackId = currentEntry?.trackId ?? trackId;
   const track = useMemo(() => TRACKS.find((t) => t.id === effectiveTrackId) ?? TRACKS[0] as TrackData, [effectiveTrackId]);
@@ -31,81 +33,150 @@ export function RaceScreen() {
     if (!track) return;
     const r = runRace(engine, specs, typedRules, track, seed + track.laps + season.round);
     setResult(r);
+    setViewLap(r.snapshots.length);
     setMsg('');
   };
 
   const onApply = () => { if (result) { applyEnduranceWear(result.finalParts); setMsg('Desgaste da corrida aplicado ao motor.'); } };
-
   const onRecord = () => {
     if (!result || !track) return;
     const res = recordRaceResult({ trackId: track.id, position: result.position, totalTimeSec: result.totalTimeSec, failed: result.failed });
     setMsg(res.message);
   };
 
-  const last = result?.snapshots[result.snapshots.length - 1];
+  const shown = result ? (result.snapshots[Math.max(0, Math.min(viewLap - 1, result.snapshots.length - 1))] ?? null) : null;
+  const last = result?.snapshots[result.snapshots.length - 1] ?? null;
   const canRecord = !!result && !!currentEntry && !currentEntry.completed && currentEntry.trackId === track.id;
+  const maxDmg = shown?.maxDamage ?? 0;
+  const statusColor = result?.failed ? 'bad' : maxDmg > 0.8 ? 'warn' : 'good';
 
   return (
-    <div className="screen-grid">
-      <Panel title="Simulação de Corrida (Fase 4/5 MVP)">
-        <label className="part-row" style={{ marginBottom: 12 }}>
-          <span className="part-label">Circuito</span>
-          <select className="select" value={effectiveTrackId} onChange={(e) => setTrackId(e.target.value)} disabled={!!currentEntry && !currentEntry.completed}>
-            {TRACKS.map((t) => (
-              <option key={t.id} value={t.id}>{t.name} — {t.country} ({t.laps} voltas)</option>
-            ))}
-          </select>
-        </label>
-        <div className="stats">
-          <div className="stat"><span className="stat-k">Etapa</span><span className="stat-v">{currentEntry ? `#${currentEntry.round}` : 'Livre'}</span></div>
-          <div className="stat"><span className="stat-k">Pista</span><span className="stat-v">{track?.name}</span></div>
-          <div className="stat"><span className="stat-k">Temp. base</span><span className="stat-v">{track?.baseTempC}°C</span></div>
-          <div className="stat"><span className="stat-k">Estresse</span><span className="stat-v">{Math.round((track?.stress ?? 0) * 100)}%</span></div>
-        </div>
-        <div className="actions">
-          <button className="btn btn-primary" type="button" onClick={onRun}>Simular corrida</button>
-          <button className="btn" type="button" onClick={onApply} disabled={!result}>Aplicar desgaste</button>
-          <button className="btn" type="button" onClick={onRecord} disabled={!canRecord}>Registrar no campeonato</button>
-        </div>
-        {msg ? <p className="hint">{msg}</p> : <p className="hint">Simule, aplique desgaste e registre para avançar no calendário.</p>}
-        {result && last ? (
-          <div className="telemetry">
-            <div className="telemetry-title">Telemetria (última volta)</div>
-            <div className="stats stats-compact">
-              <div className="stat"><span className="stat-k">Volta</span><span className="stat-v">{last.lap}/{result.totalLaps}</span></div>
-              <div className="stat"><span className="stat-k">Tempo total</span><span className="stat-v">{formatTime(result.totalTimeSec)}</span></div>
-              <div className="stat"><span className="stat-k">EGT</span><span className="stat-v">{last.egtC.toFixed(0)}°C</span></div>
-              <div className="stat"><span className="stat-k">Knock</span><span className="stat-v">{(last.knock * 100).toFixed(0)}%</span></div>
+    <div className="race-pitwall">
+      <div className="pitwall-top">
+        <Panel title="Pit Wall / Controle de Corrida" right={<span className="muted">Sem visual de pista (MVP) — foco em decisão</span>}>
+          <div className="pitwall-controls">
+            <label className="part-row">
+              <span className="part-label">Circuito</span>
+              <select className="select" value={effectiveTrackId} onChange={(e) => setTrackId(e.target.value)} disabled={!!currentEntry && !currentEntry.completed}>
+                {TRACKS.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name} ({t.country}) — {t.laps}v</option>
+                ))}
+              </select>
+            </label>
+            <div className="actions">
+              <button className="btn btn-primary" type="button" onClick={onRun}>SIMULAR CORRIDA</button>
+              <button className="btn" type="button" onClick={onApply} disabled={!result}>Aplicar desgaste</button>
+              <button className="btn" type="button" onClick={onRecord} disabled={!canRecord}>Registrar no campeonato</button>
+            </div>
+            {msg ? <p className="hint">{msg}</p> : <p className="hint">Pit wall: acompanhe tempos, temperatura, knock e desgaste. Falha é causal.</p>}
+          </div>
+        </Panel>
+      </div>
+
+      <div className="pitwall-grid">
+        <Panel title="Quadro de Tempos">
+          <div className="timing-board">
+            <div className="timing-head"><span>POS</span><span>PILOTO/EQUIPE</span><span>VOLTA</span><span>TEMPO</span><span>STATUS</span></div>
+            <div className={`timing-row ${statusColor}`}>
+              <span className="pos">P{result ? result.position : '-'}</span>
+              <span>Sua Equipe</span>
+              <span>{shown ? `${shown.lap}/${result?.totalLaps ?? track?.laps ?? 0}` : `0/${track?.laps ?? 0}`}</span>
+              <span>{shown ? formatTime(shown.totalTimeSec) : '--:--.-'}</span>
+              <span className="status-pill">{result ? (result.failed ? 'DNF' : 'RUN') : 'STBY'}</span>
+            </div>
+            <div className="timing-row muted-row">
+              <span className="pos">P-</span><span>Rivais (sim. comparativa)</span><span>{track?.laps ?? 0}/{track?.laps ?? 0}</span><span>—</span><span className="status-pill">SIM</span>
             </div>
           </div>
-        ) : null}
-      </Panel>
+          <div className="track-meta">
+            <div className="meta-box"><span className="meta-k">Etapa</span><span className="meta-v">{currentEntry ? `#${currentEntry.round}` : 'Livre'}</span></div>
+            <div className="meta-box"><span className="meta-k">Pista</span><span className="meta-v">{track?.name}</span></div>
+            <div className="meta-box"><span className="meta-k">Stress</span><span className="meta-v">{Math.round((track?.stress ?? 0) * 100)}%</span></div>
+            <div className="meta-box"><span className="meta-k">Temp base</span><span className="meta-v">{track?.baseTempC}°C</span></div>
+            <div className="meta-box"><span className="meta-k">Motor</span><span className="meta-v">{profile.label}</span></div>
+          </div>
+          {result ? (
+            <label className="slider" style={{ marginTop: 10 }}>
+              <div className="slider-row"><span className="slider-label">Rever volta</span><span className="slider-value">{viewLap}/{result.snapshots.length}</span></div>
+              <input className="slider-input" type="range" min={1} max={Math.max(1, result.snapshots.length)} value={Math.max(1, viewLap)} onChange={(e) => setViewLap(Number(e.target.value))} />
+            </label>
+          ) : null}
+        </Panel>
 
-      <div className="stack">
-        <Panel title="Resultado">
-          {!result ? <p className="muted">Nenhuma corrida simulada.</p> : (
-            <div className="result">
+        <Panel title="Telemetria ao Vivo">
+          {shown ? (
+            <>
+              <div className="telemetry-grid">
+                <TelemetryCell label="RPM" value={shown.rpm.toFixed(0)} unit="rpm" warn={shown.rpm > profile.redlineRpm * 0.98} />
+                <TelemetryCell label="TEMP" value={shown.tempC.toFixed(0)} unit="°C" warn={shown.tempC > 130} />
+                <TelemetryCell label="EGT" value={shown.egtC.toFixed(0)} unit="°C" warn={shown.egtC > 900} />
+                <TelemetryCell label="KNOCK" value={(shown.knock * 100).toFixed(0)} unit="%" warn={shown.knock > 0.2} />
+                <TelemetryCell label="ÓLEO" value={shown.oilPressureBar.toFixed(2)} unit="bar" warn={shown.oilPressureBar < 1.5} />
+                <TelemetryCell label="DANO MÁX" value={(shown.maxDamage * 100).toFixed(1)} unit="%" warn={shown.maxDamage > 0.7} />
+              </div>
+              <div className="lap-bars">
+                <StatBar label="Temperatura" value={shown.tempC} max={220} color={shown.tempC > 130 ? 'red' : shown.tempC > 110 ? 'amber' : 'green'} showValue={`${shown.tempC.toFixed(0)}°C`} />
+                <StatBar label="Detonação" value={shown.knock} max={1} color={shown.knock > 0.35 ? 'red' : shown.knock > 0.15 ? 'amber' : 'green'} showValue={`${(shown.knock * 100).toFixed(0)}%`} />
+                <StatBar label="Dano máximo" value={shown.maxDamage} max={1} color={shown.maxDamage >= 0.9 ? 'red' : shown.maxDamage >= 0.7 ? 'amber' : 'green'} showValue={`${(shown.maxDamage * 100).toFixed(1)}%`} />
+              </div>
+              <p className="hint" style={{ marginTop: 8 }}>Volta {shown.lap}: tempo {formatTime(shown.lapTimeSec)} (acum. {formatTime(shown.totalTimeSec)})</p>
+            </>
+          ) : (
+            <div className="telemetry-idle">
+              <div className="idle-title">AGUARDANDO SESSÃO</div>
+              <p className="muted">Execute a simulação para ver telemetria volta a volta.</p>
+              <div className="telemetry-grid dim">
+                <TelemetryCell label="RPM" value="----" unit="" />
+                <TelemetryCell label="TEMP" value="--" unit="°C" />
+                <TelemetryCell label="EGT" value="---" unit="°C" />
+                <TelemetryCell label="KNOCK" value="--" unit="%" />
+                <TelemetryCell label="ÓLEO" value="-.--" unit="bar" />
+                <TelemetryCell label="DANO MÁX" value="--.-" unit="%" />
+              </div>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Rádio / Engenharia">
+          {!result ? <p className="muted">Sem mensagens. O rádio aparece durante/apos a simulação.</p> : (
+            <div className="radio-log">
               <div className={result.failed ? 'result-badge bad' : 'result-badge good'}>
-                {result.failed ? `DNF — falha na volta ${result.completedLaps}/${result.totalLaps}` : `Bandeirada — P${result.position} (${formatTime(result.totalTimeSec)})`}
+                {result.failed ? `DNF — falha na volta ${result.completedLaps}/${result.totalLaps}` : `BANDEIRADA — P${result.position} (${formatTime(result.totalTimeSec)})`}
               </div>
               {result.failureReport ? (
                 <div className="report"><div className="report-mode">{labelMode(result.failureReport.mode)}</div><p className="report-cause">{result.failureReport.cause}</p></div>
               ) : <p className="muted">Corrida concluída sem falha mecânica.</p>}
-              <div className="wear-list">
-                {Object.entries(result.finalParts).map(([slot, part]) => {
-                  const spec = PARTS.find((p) => p.id === part.specId);
-                  const dmg = part.damage;
-                  const color = dmg >= 0.9 ? 'red' : dmg >= 0.7 ? 'amber' : 'green';
-                  return <StatBar key={slot} label={spec?.name ?? slot} value={dmg} max={1} color={color} showValue={`${(dmg * 100).toFixed(1)}%`} />;
-                })}
+              {last ? <p className="hint">Última leitura: EGT {last.egtC.toFixed(0)}°C · Temp {last.tempC.toFixed(0)}°C · Knock {(last.knock * 100).toFixed(0)}% · Óleo {last.oilPressureBar.toFixed(2)} bar</p> : null}
+              <div className="warnings">
+                <div className="warnings-title">Mensagens</div>
+                <ul>
+                  {(result.failureReport?.warnings?.length ? result.failureReport.warnings.slice(-8) : ['Sem alertas críticos.']).map((w, i) => <li key={i}>{w}</li>)}
+                </ul>
               </div>
-              {result.failureReport && result.failureReport.warnings.length > 0 ? (
-                <div className="warnings"><div className="warnings-title">Rádio / avisos</div><ul>{result.failureReport.warnings.slice(-8).map((w, i) => <li key={i}>{w}</li>)}</ul></div>
-              ) : null}
             </div>
           )}
         </Panel>
       </div>
+
+      <Panel title="Estado do Motor (pós-corrida / atual)">
+        <div className="wear-list wear-grid">
+          {Object.entries((result?.finalParts ?? engine.parts)).map(([slot, part]) => {
+            const spec = PARTS.find((p) => p.id === part.specId);
+            const dmg = part.damage;
+            const color = dmg >= 0.9 ? 'red' : dmg >= 0.7 ? 'amber' : 'green';
+            return <StatBar key={slot} label={spec?.name ?? slot} value={dmg} max={1} color={color} showValue={`${(dmg * 100).toFixed(1)}%`} />;
+          })}
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+function TelemetryCell({ label, value, unit, warn }: { label: string; value: string; unit: string; warn?: boolean }) {
+  return (
+    <div className={`telemetry-cell ${warn ? 'warn' : ''}`}>
+      <span className="telemetry-label">{label}</span>
+      <span className="telemetry-value">{value}<small>{unit}</small></span>
     </div>
   );
 }

@@ -8,6 +8,7 @@ export { buildFailureReport, pickFailureMode, dominantFactor } from './failure';
 export { getDynoCurve } from './dyno';
 export { runEnduranceTest } from './endurance';
 export { runRace } from './race';
+export { getEngineProfile } from './engineProfile';
 export type { Rules } from './rules';
 export type { DamageInput, DamageResult, DamageFactors } from './damage';
 export type { KnockInput, KnockResult } from './knock';

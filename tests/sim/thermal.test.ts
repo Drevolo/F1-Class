@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { createInitialEngineState, stepThermal } from '@/game/sim/thermal';
 import rules from '@/game/data/rules.json';
 
@@ -13,6 +13,8 @@ describe('thermal', () => {
       coolingFactor: 1,
       speedFactor: 1,
       tempMaxC: 1100,
+      boostBar: 0,
+      aspiration: 'na',
       rules: rules.thermal,
     });
     const hot = stepThermal({
@@ -23,6 +25,8 @@ describe('thermal', () => {
       coolingFactor: 1,
       speedFactor: 1,
       tempMaxC: 1100,
+      boostBar: 1.2,
+      aspiration: 'turbo',
       rules: rules.thermal,
     });
     expect(hot.tempC).toBeGreaterThan(cool.tempC);
@@ -39,6 +43,8 @@ describe('thermal', () => {
       coolingFactor: 2,
       speedFactor: 2,
       tempMaxC: 1100,
+      boostBar: 0,
+      aspiration: 'na',
       rules: rules.thermal,
     });
     expect(next.tempC).toBeGreaterThanOrEqual(rules.thermal.ambientC);

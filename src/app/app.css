@@ -228,3 +228,59 @@
 .installed-part { min-width: 0; }
 .installed-name { font-size: 13px; color: var(--ink); }
 .installed-meta { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+
+/* --- Pit Wall (Race) --- */
+.race-pitwall { display: flex; flex-direction: column; gap: var(--space-4); }
+.pitwall-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--space-4); align-items: start; }
+.pitwall-controls .actions { margin-top: 10px; }
+.timing-board { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--line); background: #11100e; }
+.timing-head, .timing-row { display: grid; grid-template-columns: 52px 1fr 70px 90px 70px; gap: 8px; padding: 8px 10px; align-items: center; }
+.timing-head { color: var(--ink-muted); font-size: 10px; letter-spacing: 1px; border-bottom: 1px solid var(--line-strong); background: #1a1815; }
+.timing-row { border-bottom: 1px solid #2a2621; }
+.timing-row.good .status-pill { color: #b9d7a8; border-color: #4a6a3a; }
+.timing-row.warn .status-pill { color: #f0d090; border-color: #7a6530; }
+.timing-row.bad .status-pill { color: #f0b0a4; border-color: #7a3a2f; }
+.timing-row.muted-row { color: var(--ink-muted); opacity: 0.7; }
+.pos { color: var(--brass); font-weight: 700; }
+.status-pill { display: inline-block; padding: 2px 6px; border: 1px solid var(--line-strong); font-size: 10px; text-align: center; }
+.track-meta { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+.meta-box { padding: 8px; background: #181614; border: 1px solid #2f2a24; }
+.meta-k { display: block; font-size: 10px; color: var(--ink-muted); letter-spacing: 1px; text-transform: uppercase; }
+.meta-v { display: block; font-size: 12px; color: var(--ink); margin-top: 2px; font-family: var(--font-mono); }
+
+.telemetry-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 10px; }
+.telemetry-grid.dim { opacity: 0.55; }
+.telemetry-cell { background: #121110; border: 1px solid #3a342c; padding: 10px 8px; min-width: 0; }
+.telemetry-cell.warn { border-color: #8a4a2f; box-shadow: inset 0 0 0 1px #8a4a2f; }
+.telemetry-label { display: block; font-size: 10px; color: var(--ink-muted); letter-spacing: 1px; }
+.telemetry-value { display: block; font-family: var(--font-mono); font-size: 20px; color: var(--brass); margin-top: 4px; line-height: 1; }
+.telemetry-cell.warn .telemetry-value { color: #f0b0a4; }
+.telemetry-value small { font-size: 10px; color: var(--ink-muted); margin-left: 4px; }
+.telemetry-idle .idle-title { font-family: var(--font-display); color: var(--brass-dim); letter-spacing: 2px; margin-bottom: 6px; }
+.lap-bars { margin-top: 8px; }
+.wear-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px 16px; }
+
+/* --- Pixel-art / era feel --- */
+.panel { box-shadow: 0 0 0 1px #0d0c0a; }
+.panel-title, .nav-btn, .btn, .select, .stat-k, .meta-k, .telemetry-label, .timing-head { text-transform: uppercase; }
+.brand-mark, .screen-title, .report-mode { text-rendering: geometricPrecision; }
+.nav-btn.active { box-shadow: inset 3px 0 0 var(--brass); border-left-color: transparent; }
+.btn-primary { text-transform: uppercase; letter-spacing: 1px; }
+
+/* engine schematic */
+.engine-schematic { width: 100%; height: auto; display: block; background: #12110f; border: 1px solid var(--line); image-rendering: pixelated; }
+.engine-profile-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.profile-tag { padding: 4px 8px; border: 1px solid var(--line-strong); background: #1a1815; font-size: 10px; color: var(--ink-muted); font-family: var(--font-mono); letter-spacing: 0.5px; }
+.profile-tag strong { color: var(--brass); margin-right: 4px; }
+.profile-tag.hot { border-color: #7a3a2f; color: #f0b0a4; }
+.profile-tag.good { border-color: #4a6a3a; color: #b9d7a8; }
+
+@media (max-width: 1200px) {
+  .pitwall-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .telemetry-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .track-meta { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .wear-grid { grid-template-columns: 1fr; }
+  .timing-head, .timing-row { grid-template-columns: 44px 1fr 60px 76px 56px; font-size: 11px; }
+}
