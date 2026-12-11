@@ -1,78 +1,80 @@
-﻿import { useState } from 'react';
+﻿import { DashboardScreen } from '@/screens/Dashboard/DashboardScreen';
 import { WorkshopScreen } from '@/screens/Workshop/WorkshopScreen';
 import { DynoScreen } from '@/screens/Dyno/DynoScreen';
 import { GarageScreen } from '@/screens/Garage/GarageScreen';
-import { FinanceScreen } from '@/screens/Finance/FinanceScreen';
+import { RndScreen } from '@/screens/Rnd/RndScreen';
 import { RaceScreen } from '@/screens/Race/RaceScreen';
 import { CalendarScreen } from '@/screens/Calendar/CalendarScreen';
 import { StandingsScreen } from '@/screens/Standings/StandingsScreen';
-import { PlaceholderScreen } from '@/screens/Placeholder/PlaceholderScreen';
-import { useAppStore } from '@/game/state/store';
+import { FinanceScreen } from '@/screens/Finance/FinanceScreen';
+import { useAppStore, type ScreenId } from '@/game/state/store';
+import { getTrackById } from '@/game/data/tracks';
 
-const SCREENS = [
+const NAV: Array<{ id: ScreenId; label: string }> = [
+  { id: 'dashboard', label: 'Painel' },
   { id: 'workshop', label: 'Oficina' },
   { id: 'dyno', label: 'Dinamômetro' },
   { id: 'garage', label: 'Garagem' },
   { id: 'rnd', label: 'P&D' },
-  { id: 'calendar', label: 'Calendário' },
   { id: 'race', label: 'Corrida' },
   { id: 'standings', label: 'Classificação' },
   { id: 'finance', label: 'Finanças' },
-] as const;
-
-type ScreenId = (typeof SCREENS)[number]['id'];
+];
 
 export function App() {
-  const [screen, setScreen] = useState<ScreenId>('workshop');
+  const screen = useAppStore((s) => s.screen);
+  const setScreen = useAppStore((s) => s.setScreen);
   const cash = useAppStore((s) => s.save.team.cash);
   const season = useAppStore((s) => s.save.season);
+
+  const current = season.calendar.find((c) => c.round === season.round);
+  const track = current ? getTrackById(current.trackId) : undefined;
+  const gp = track ? `GP DE ${track.name}` : 'TEMPORADA ENCERRADA';
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark">F1</span>
-          <span className="brand-name">CLASS</span>
-          <span className="brand-era">ERA DE OURO</span>
+          <span className="brand-name">Class</span>
+          <span className="brand-era">Era de Ouro</span>
         </div>
         <div className="topbar-status">
-          <span className="topbar-season">TEMPORADA {season.year} / RODADA {String(season.round).padStart(2, '0')}</span>
-          <span className="topbar-cash">SALDO $ {cash.toLocaleString('pt-BR')}</span>
+          <button className="topbar-season" type="button" onClick={() => setScreen('calendar')} title="Abrir calendário">
+            Temporada {season.year} / {gp}
+          </button>
+          <span className="topbar-cash">Saldo $ {cash.toLocaleString('pt-BR')}</span>
         </div>
       </header>
 
       <div className="shell">
         <nav className="nav" aria-label="Navegação principal">
-          <div className="nav-section">GERENCIAMENTO</div>
-          {SCREENS.map((s, i) => (
+          <div className="nav-section">Diretoria</div>
+          {NAV.map((item) => (
             <button
-              key={s.id}
+              key={item.id}
               type="button"
-              className={`nav-item${screen === s.id ? ' active' : ''}`}
-              onClick={() => setScreen(s.id)}
+              className={`nav-item${screen === item.id ? ' active' : ''}`}
+              aria-current={screen === item.id ? 'page' : undefined}
+              onClick={() => setScreen(item.id)}
             >
-              <span className="nav-index">{String(i + 1).padStart(2, '0')}</span>
-              <span className="nav-label">{s.label}</span>
+              {item.label}
             </button>
           ))}
         </nav>
 
         <main className="main">
+          {screen === 'dashboard' && <DashboardScreen />}
           {screen === 'workshop' && <WorkshopScreen />}
           {screen === 'dyno' && <DynoScreen />}
           {screen === 'garage' && <GarageScreen />}
-          {screen === 'rnd' && <PlaceholderScreen title="P&D" description="Árvore de desenvolvimento (futuro)." />}
-          {screen === 'calendar' && <CalendarScreen />}
+          {screen === 'rnd' && <RndScreen />}
           {screen === 'race' && <RaceScreen />}
+          {screen === 'calendar' && <CalendarScreen />}
           {screen === 'standings' && <StandingsScreen />}
           {screen === 'finance' && <FinanceScreen />}
         </main>
       </div>
-
-      <footer className="footer">
-        <span>Sem dependências novas. Simulação determinística no núcleo.</span>
-        <span className="footer-right">v0 Fase 5</span>
-      </footer>
     </div>
   );
 }

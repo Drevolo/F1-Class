@@ -1,0 +1,21 @@
+/* ---------- Data tables (Visual.pen) ---------- */
+.dtable { display: flex; flex-direction: column; gap: 8px; }
+.dtable-head {
+  display: grid; align-items: center; min-height: 32px; padding: 0 10px;
+  background: var(--navy); color: var(--ink-inv); border-radius: 4px;
+  font-family: var(--font-mono); font-size: 8px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+}
+.drow {
+  display: grid; align-items: center; min-height: 42px; padding: 6px 10px;
+  background: var(--bg); border: 1px solid var(--line-soft); border-radius: 4px;
+  font-family: var(--font-body); font-size: 11px; color: var(--ink);
+}
+.drow.highlight { background: #FFF4E4; border-color: var(--brass); }
+.drow .pos { font-family: var(--font-mono); font-size: 10px; font-weight: 900; color: var(--ink-muted); text-align: center; }
+.drow .pos.top { color: var(--red); }
+.drow .name { font-family: var(--font-display); font-size: 12px; font-weight: 800; }
+.drow .sub { font-family: var(--font-mono); font-size: 9px; color: var(--ink-muted); }
+.drow .num { font-family: var(--font-mono); font-size: 12px; font-weight: 900; text-align: right; }
+.drow .small { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--ink-muted); text-align: right; }
+.cols-drivers { grid-template-columns: 48px minmax(0, 1fr) 185px 58px 50px; gap: 8px; }
+.cols-teams { grid-template-columns: 42px minmax(0, 1fr) 66px 48px; gap: 8px; }

@@ -1,54 +1,44 @@
-import type { DynoCurve } from '@/game/types';
+interface DynoPointView {
+  rpm: number;
+  value: number;
+}
 
 interface DynoChartProps {
-  curve: DynoCurve;
+  points: DynoPointView[];
+  color: string;
+  label: string;
+  unit: string;
 }
 
-export function DynoChart({ curve }: DynoChartProps) {
-  const w = 640;
-  const h = 280;
-  const pad = { l: 45, r: 20, t: 15, b: 30 };
+export function DynoChart({ points, color, label, unit }: DynoChartProps) {
+  const w = 350;
+  const h = 180;
+  const pad = { l: 34, r: 12, t: 16, b: 24 };
   const innerW = w - pad.l - pad.r;
   const innerH = h - pad.t - pad.b;
+  const maxRpm = Math.max(...points.map((p) => p.rpm), 1);
+  const minRpm = Math.min(...points.map((p) => p.rpm), 0);
+  const maxVal = Math.max(...points.map((p) => p.value), 1) * 1.08;
 
-  const maxRpm = Math.max(...curve.points.map((p) => p.rpm), 1);
-  const maxPower = Math.max(curve.peakPowerCv, 1);
-  const maxTorque = Math.max(curve.peakTorqueNm, 1);
-  const yMax = Math.max(maxPower, maxTorque) * 1.1;
-
-  const x = (rpm: number) => pad.l + (rpm / maxRpm) * innerW;
-  const y = (v: number) => pad.t + innerH - (v / yMax) * innerH;
-
-  const powerPath = toPath(curve.points.map((p) => [x(p.rpm), y(p.powerCv)]));
-  const torquePath = toPath(curve.points.map((p) => [x(p.rpm), y(p.torqueNm)]));
-
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(yMax * t));
+  const x = (rpm: number) => pad.l + ((rpm - minRpm) / Math.max(1, maxRpm - minRpm)) * innerW;
+  const y = (value: number) => pad.t + innerH - (value / maxVal) * innerH;
+  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(p.rpm).toFixed(1)} ${y(p.value).toFixed(1)}`).join(' ');
+  const area = `${path} L ${x(maxRpm).toFixed(1)} ${(pad.t + innerH).toFixed(1)} L ${pad.l} ${(pad.t + innerH).toFixed(1)} Z`;
 
   return (
-    <svg className="dyno-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Curva de potência e torque">
-      <rect x={0} y={0} width={w} height={h} fill="transparent" />
-      {yTicks.map((t) => (
-        <g key={t}>
-          <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="#3a342c" strokeDasharray="3 3" />
-          <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" fontSize="9" fill="#a89e8c">{t}</text>
-        </g>
+    <svg className="dyno-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+      {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+        <line key={`h${t}`} x1={pad.l} x2={w - pad.r} y1={pad.t + innerH * t} y2={pad.t + innerH * t} stroke="#D6CEBD" strokeWidth="1" />
       ))}
-      <line x1={pad.l} x2={pad.l} y1={pad.t} y2={h - pad.b} stroke="#6b5a3a" />
-      <line x1={pad.l} x2={w - pad.r} y1={h - pad.b} y2={h - pad.b} stroke="#6b5a3a" />
-      <path d={powerPath} fill="none" stroke="#c9a86a" strokeWidth="2" />
-      <path d={torquePath} fill="none" stroke="#6a9a5a" strokeWidth="2" />
-      <text x={w / 2} y={h - 4} textAnchor="middle" fontSize="10" fill="#a89e8c">RPM</text>
-      <g transform={`translate(${w - pad.r - 120}, ${pad.t + 8})`}>
-        <line x1={0} x2={16} y1={0} y2={0} stroke="#c9a86a" strokeWidth="2" />
-        <text x={20} y={3} fontSize="10" fill="#e8e0d0">Potência (cv)</text>
-        <line x1={0} x2={16} y1={14} y2={14} stroke="#6a9a5a" strokeWidth="2" />
-        <text x={20} y={17} fontSize="10" fill="#e8e0d0">Torque (Nm)</text>
-      </g>
+      {[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => (
+        <line key={`v${t}`} x1={pad.l + innerW * t} x2={pad.l + innerW * t} y1={pad.t} y2={pad.t + innerH} stroke="#E1D9CA" strokeWidth="1" />
+      ))}
+      <line x1={pad.l} x2={w - pad.r} y1={pad.t + innerH} y2={pad.t + innerH} stroke="#181B22" strokeWidth="1.5" />
+      <path d={area} fill={color} opacity="0.1" />
+      <path d={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <text x={pad.l} y={pad.t - 5} fontSize="7" fontWeight="700" fill="#6B6A66">{`${maxVal.toFixed(maxVal < 10 ? 1 : 0)} ${unit}`}</text>
+      <text x={pad.l} y={h - 6} fontSize="7" fontWeight="700" fill="#6B6A66">{`${Math.round(minRpm)} RPM`}</text>
+      <text x={w - pad.r} y={h - 6} textAnchor="end" fontSize="7" fontWeight="700" fill="#6B6A66">{`${Math.round(maxRpm)} RPM`}</text>
     </svg>
   );
-}
-
-function toPath(points: Array<[number, number]>): string {
-  if (points.length === 0) return '';
-  return points.map(([px, py], i) => `${i === 0 ? 'M' : 'L'} ${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
 }

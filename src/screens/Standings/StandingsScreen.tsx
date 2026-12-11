@@ -1,63 +1,109 @@
-﻿import { Panel } from '@/ui/Panel';
-import { ScreenHeader } from '@/ui/ScreenHeader';
+﻿import { ScreenFrame } from '@/ui/ScreenFrame';
+import { Panel } from '@/ui/Panel';
+import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
+import { constructorsFrom, withPlayer } from '@/app/championship';
+import { pad2 } from '@/app/presentation';
+
+const PODIUM_LABELS = ['01  /  LÍDER', '02  /  P2', '03  /  P3'];
+const PODIUM_CLASSES = ['first', 'second', 'third'];
 
 export function StandingsScreen() {
   const season = useAppStore((s) => s.save.season);
-  const sorted = [...season.standings].sort((a, b) => b.points - a.points || b.wins - a.wins);
+  const playerEntry = season.standings.find((entry) => entry.teamId === 'player');
+  const drivers = withPlayer(playerEntry?.points ?? 0, playerEntry?.wins ?? 0);
+  const constructors = constructorsFrom(drivers);
+  const podium = drivers.slice(0, 3);
+  const totalPoints = drivers.reduce((sum, driver) => sum + driver.points, 0);
+  const nextEntry = season.calendar.find((entry) => entry.round === season.round && !entry.completed);
+  const nextTrack = nextEntry ? getTrackById(nextEntry.trackId) : undefined;
+  const player = drivers.find((driver) => driver.isPlayer);
+  const leader = drivers[0];
+  const gap = player && leader
+    ? player.id === leader.id
+      ? player.points - (drivers[1]?.points ?? 0)
+      : leader.points - player.points
+    : 0;
+  const gapText = player && leader
+    ? player.id === leader.id
+      ? `Leitner lidera com ${gap} pontos de vantagem sobre ${drivers[1]?.driver ?? 'o pelotão'}.`
+      : `Leitner persegue ${leader.driver} com ${gap} pontos de desvantagem.`
+    : 'Temporada pronta para começar.';
 
   return (
-    <div>
-      <ScreenHeader
-        eyebrow="CAMPEONATO / RESULTADOS"
-        title={`Classificação ${season.year}`}
-        right={<span className="page-tag navy">PONTOS 9-6-4-3-2-1</span>}
-      />
-      <div className="screen-grid">
-        <Panel title={`Classificação ${season.year}`}>
-          <div className="table-wrap"><table className="table">
-            <thead>
-              <tr><th>Pos</th><th>Equipe</th><th>Pts</th><th>Vit</th></tr>
-            </thead>
-            <tbody>
-              {sorted.map((s, i) => (
-                <tr key={s.teamId}>
-                  <td>{i + 1}</td>
-                  <td>{s.name}</td>
-                  <td>{s.points}</td>
-                  <td>{s.wins}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-          <p className="hint">Pontuação 1985: 9-6-4-3-2-1. MVP: classificação do jogador registrada por etapa.</p>
-        </Panel>
+    <ScreenFrame
+      eyebrow="PONTUAÇÃO / PILOTOS E CONSTRUTORES"
+      title="Classificação do campeonato"
+      tags={<Tag tone="yellow">APÓS {season.history.length} ETAPAS</Tag>}
+      footerLeft={`F1 CLASS • TEMPORADA ${season.year} • TABELA OFICIAL`}
+      footerRight={`ATUALIZADA / RODADA ${pad2(season.round)}`}
+    >
+      <div className="standings-page">
+        <div className="podium-row">
+          {podium.map((driver, index) => (
+            <div className={`podium-card ${PODIUM_CLASSES[index]}`} key={driver.id}>
+              <Tag tone="cream" className="podium-tag">{PODIUM_LABELS[index]}</Tag>
+              <span className="podium-name">{driver.driver}</span>
+              <span className="podium-team">{driver.team}</span>
+              <span className="podium-pts">{driver.points} PTS</span>
+            </div>
+          ))}
+        </div>
 
-        <Panel title="Histórico de Corridas">
-          {season.history.length === 0 ? (
-            <p className="muted">Nenhuma corrida registrada ainda.</p>
-          ) : (
-            <div className="table-wrap"><table className="table">
-              <thead><tr><th>#</th><th>GP</th><th>Pos</th><th>Pts</th><th>Prêmio</th></tr></thead>
-              <tbody>
-                {season.history.map((h) => {
-                  const t = getTrackById(h.trackId);
-                  return (
-                    <tr key={`${h.round}-${h.trackId}`}>
-                      <td>{h.round}</td>
-                      <td>{t?.name ?? h.trackId}</td>
-                      <td>{h.failed ? 'DNF' : `P${h.position}`}</td>
-                      <td>{h.points}</td>
-                      <td>${h.prizeMoney.toLocaleString('pt-BR')}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table></div>
-          )}
-        </Panel>
+        <div className="standings-lower">
+          <Panel
+            title="PILOTOS / CAMPEONATO MUNDIAL"
+            right={<Tag tone="navy">CAMPEONATO</Tag>}
+          >
+            <div className="dtable">
+              <div className="dtable-head cols-drivers">
+                <span>POS</span><span>PILOTO</span><span>EQUIPE</span><span>PTS</span><span>VIT.</span>
+              </div>
+              {drivers.map((driver, index) => (
+                <div className={`drow cols-drivers${driver.isPlayer ? ' highlight' : ''}`} key={driver.id}>
+                  <span className={`pos${index === 0 ? ' top' : ''}`}>{pad2(index + 1)}</span>
+                  <span className="name">{driver.driver}</span>
+                  <span className="sub">{driver.team}</span>
+                  <span className="num">{driver.points}</span>
+                  <span className="small">{driver.wins}</span>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <div className="stack tight">
+            <Panel title="CONSTRUTORES" right={<Tag tone="navy">CAMPEONATO</Tag>}>
+              <div className="team-list">
+                {constructors.slice(0, 5).map((team, index) => (
+                  <div className="team-row" key={team.teamId}>
+                    <span className={`team-pos${index === 0 ? ' leader' : ''}`}>{index + 1}</span>
+                    <span className="team-name">{team.team}</span>
+                    <span className="team-pts">{team.points} pts</span>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel title={`TEMPORADA / APÓS ${season.history.length} ETAPAS`} right={<Tag tone="navy">CAMPEONATO</Tag>}>
+              <div className="season-summary">
+                <div className="season-cell">
+                  <span className="season-k">ETAPAS</span>
+                  <span className="season-v">{season.history.length} / {season.calendar.length}</span>
+                </div>
+                <div className="season-cell">
+                  <span className="season-k">PONTOS DISTRIBUÍDOS</span>
+                  <span className="season-v">{totalPoints}</span>
+                </div>
+              </div>
+              <Tag tone="yellow" className="next-gp">
+                PRÓXIMA / {nextTrack ? `GP DE ${nextTrack.name.toUpperCase()}` : 'TEMPORADA ENCERRADA'}
+              </Tag>
+              <span className="season-note">{gapText}</span>
+            </Panel>
+          </div>
+        </div>
       </div>
-    </div>
+    </ScreenFrame>
   );
 }

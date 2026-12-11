@@ -1,0 +1,188 @@
+/* ---------- R&D / P&D ---------- */
+.blueprint {
+  position: relative; flex: 1; min-height: 440px; border-radius: 7px; overflow: hidden;
+  background-color: var(--navy-2);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 44px, #354056 44px 45px),
+    repeating-linear-gradient(90deg, transparent 0 89px, #354056 89px 90px);
+}
+.research-node { position: absolute; width: 132px; padding: 4px 6px; border: 1px solid #4A566E; border-radius: 5px; background: var(--navy-2); display: flex; flex-direction: column; gap: 1px; }
+.research-node.done { border-color: var(--green); background: #20362B; }
+.research-node.active { border-color: var(--brass); background: #3A3320; }
+.research-node.locked { opacity: .72; }
+.node-title { font-family: var(--font-display); font-size: 11px; font-weight: 900; color: var(--ink-inv); text-transform: uppercase; line-height: 1; }
+.node-sub { font-family: var(--font-mono); font-size: 7px; color: var(--ink-inv-soft); text-transform: uppercase; }
+.node-state { font-family: var(--font-mono); font-size: 7px; font-weight: 800; color: var(--brass); text-transform: uppercase; }
+.research-progress { height: 16px; background: #D6CEBD; border-radius: 5px; overflow: hidden; }
+.research-progress > span { display: block; height: 100%; background: var(--green); border-radius: 5px; }
+.project-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fact { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; gap: 1px; }
+.fact-k { font-family: var(--font-mono); font-size: 8px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+.fact-v { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: var(--ink); }
+.resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.resource-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 54px; gap: 1px; }
+.capacity-bar { height: 8px; background: #D6CEBD; border-radius: 4px; overflow: hidden; }
+.capacity-bar > span { display: block; height: 100%; background: var(--blue); border-radius: 4px; }
+
+/* ---------- Race / Corrida ---------- */
+.session-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 10px; background: var(--navy); border-radius: 7px; flex-wrap: wrap; }
+.session-detail { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.session-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.speed-opt { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 0 9px; border: 1px solid var(--ink); border-radius: 5px; background: var(--navy-2); color: var(--ink-inv); font-family: var(--font-mono); font-size: 9px; font-weight: 800; }
+.speed-opt.active { background: var(--blue); }
+.pit-map { position: relative; min-height: 360px; background: #646764; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.pit-map svg { width: 100%; height: 100%; min-height: 360px; display: block; }
+.pit-map-label { position: absolute; left: 18px; top: 15px; display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; background: #171D2A; border-radius: 4px; color: var(--ink-inv); font-family: var(--font-mono); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.race-card { display: flex; flex-direction: column; gap: 7px; padding: 10px; background: var(--bg-panel); border: 2px solid var(--ink); border-radius: 9px; }
+.race-card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 12px; background: var(--navy); border-radius: 5px; }
+.race-data-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 12px; min-height: 54px; padding: 5px 12px; background: var(--bg); border-radius: 5px; }
+.race-data-group { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
+.race-data-line { font-family: var(--font-body); font-size: 9px; font-weight: 800; color: var(--ink); letter-spacing: .2px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.race-data-line b { font-weight: 900; }
+.race-data-line.muted { color: var(--ink-muted); font-weight: 700; }
+.race-data-fuel { font-family: var(--font-display); font-size: 14px; font-weight: 900; color: var(--ink); line-height: 1; }
+.lap-progress { height: 20px; background: #E8E1D2; border-radius: 5px; overflow: hidden; display: flex; }
+.lap-progress > span { display: block; height: 100%; background: var(--blue); }
+.sector-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.sector { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 26px; padding: 0 9px; background: var(--bg-panel); border-radius: 4px; font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+.sector strong { font-family: var(--font-display); font-size: 12px; font-weight: 900; color: var(--ink); }
+.radio-box { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--bg); border: 1px solid var(--line-soft); border-radius: 5px; }
+
+/* ---------- Standings / Classificação ---------- */
+.podium-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.podium-card { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 112px; padding: 8px 11px; border: 1px solid var(--ink); border-radius: 8px; }
+.podium-card.first { background: #F9E5A8; }
+.podium-card.second { background: #E7E4DE; }
+.podium-card.third { background: #E9D7C8; }
+.podium-tag { align-self: flex-start; }
+.podium-name { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: var(--ink); text-transform: uppercase; }
+.podium-team { font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+.podium-pts { font-family: var(--font-mono); font-size: 12px; font-weight: 900; color: var(--red); }
+.standings-lower { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 14px; align-items: start; }
+
+/* ---------- Finance / Finanças ---------- */
+.balance-card { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 125px; padding: 10px 16px; background: var(--navy); border: 2px solid var(--ink); border-radius: 8px; }
+.balance-k { font-family: var(--font-mono); font-size: 9px; font-weight: 800; color: var(--ink-inv-soft); text-transform: uppercase; }
+.balance-v { font-family: var(--font-display); font-size: 46px; font-weight: 900; color: var(--brass); line-height: 1; }
+.balance-net { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.balance-net strong { font-family: var(--font-mono); font-size: 11px; font-weight: 900; color: var(--ink-inv); }
+.balance-net span { font-family: var(--font-body); font-size: 9px; color: var(--ink-inv-soft); }
+.balance-net em { margin-left: auto; font-family: var(--font-mono); font-size: 10px; font-weight: 800; font-style: normal; color: #9AD0A2; }
+.finance-metric { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 78px; padding: 7px 10px; background: var(--bg-panel); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.finance-v { font-family: var(--font-display); font-size: 23px; font-weight: 900; color: var(--ink); line-height: 1; white-space: nowrap; }
+.finance-v.green { color: var(--green); }
+.finance-v.red { color: var(--red); }
+.finance-note { font-family: var(--font-body); font-size: 8px; font-weight: 600; color: var(--ink-muted); }
+.flow-chart { position: relative; height: 162px; padding: 8px 12px 20px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.flow-grid { position: absolute; left: 12px; right: 12px; top: 8px; height: 120px; pointer-events: none; background-image: repeating-linear-gradient(0deg, transparent 0 28px, #D4CBB9 28px 29px); }
+.flow-bars { position: relative; display: flex; align-items: flex-end; justify-content: space-around; height: 120px; gap: 6px; }
+.flow-month { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 1; height: 100%; gap: 3px; }
+.flow-bar-pair { display: flex; align-items: flex-end; gap: 3px; height: 100%; }
+.flow-bar { width: 12px; border-radius: 3px 3px 0 0; min-height: 2px; }
+.flow-bar.income { background: var(--green); }
+.flow-bar.expense { background: var(--red); }
+.flow-m { font-family: var(--font-mono); font-size: 7px; font-weight: 700; color: var(--ink-muted); }
+.expense-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0 7px; background: var(--bg); border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.expense-row span:first-child { color: var(--ink); }
+.expense-row span:last-child { color: var(--red); font-weight: 800; }
+.sponsor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 60px; padding: 0 7px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
+.sponsor-name { font-family: var(--font-display); font-size: 13px; font-weight: 800; color: var(--ink); text-transform: uppercase; }
+.sponsor-meta { font-family: var(--font-mono); font-size: 8px; color: var(--ink-muted); }
+.sponsor-value { font-family: var(--font-mono); font-size: 10px; font-weight: 900; color: var(--green); text-align: right; }
+.budget-bar { height: 8px; background: #D4CBB9; border-radius: 4px; overflow: hidden; }
+.budget-bar > span { display: block; height: 100%; background: var(--brass); }
+
+/* ---------- R&D extras ---------- */
+.research-tree { position: relative; width: 100%; height: 100%; min-height: 400px; }
+.research-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.research-node { transform: translate(-50%, -50%); z-index: 1; }
+.tree-legend { position: absolute; left: 14px; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 8px; font-weight: 700; color: var(--ink-inv-soft); text-transform: uppercase; }
+.tree-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.tree-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.tree-legend .dot.done { background: var(--green); }
+.tree-legend .dot.active { background: var(--brass); }
+.tree-legend .dot.locked { background: #6B7793; }
+.tree-legend-hint { margin-left: auto; color: #8D97AC; }
+.project-name { font-family: var(--font-display); font-size: 22px; font-weight: 900; color: var(--ink); text-transform: uppercase; line-height: 1; }
+.project-desc { font-family: var(--font-body); font-size: 10px; line-height: 1.5; color: var(--ink-muted); }
+.project-facts .fact { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 5px; }
+.resource-cell { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 5px; }
+
+/* ---------- Race extras ---------- */
+.pitwall { display: flex; flex-direction: column; gap: 11px; height: 100%; }
+.pitwall .pit-map { flex: 1; min-height: 380px; }
+.pitwall .race-card { flex: 0 0 auto; }
+.session-q1 { min-width: 120px; }
+.session-text { font-family: var(--font-mono); font-size: 9px; font-weight: 800; color: var(--ink-inv-muted); text-transform: uppercase; white-space: nowrap; }
+.session-text.green { color: #9AD0A2; }
+.session-text.gold { color: var(--brass); }
+.session-pause { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 12px; background: var(--navy-2); border: 1px solid var(--ink); border-radius: 5px; color: var(--ink-inv); font-family: var(--font-display); font-size: 11px; font-weight: 900; letter-spacing: .4px; text-transform: uppercase; }
+.driver-race-id { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.driver-race-name { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: var(--ink-inv); text-transform: uppercase; line-height: 1; }
+.driver-race-sub { font-family: var(--font-mono); font-size: 8px; font-weight: 600; color: #BFC3CC; text-transform: uppercase; }
+.race-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.race-hint { margin-top: -4px; }
+
+/* ---------- Standings extras ---------- */
+.standings-page { display: flex; flex-direction: column; gap: 10px; }
+.team-list { display: flex; flex-direction: column; gap: 8px; }
+.team-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 38px; padding: 0 7px; background: var(--bg); border: 1px solid var(--line-soft); border-radius: 4px; }
+.team-pos { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 26px; border-radius: 3px; background: var(--bg-panel); font-family: var(--font-mono); font-size: 9px; font-weight: 900; color: var(--ink); }
+.team-pos.leader { background: var(--brass); }
+.team-name { font-family: var(--font-display); font-size: 10px; font-weight: 800; color: var(--ink); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-pts { font-family: var(--font-mono); font-size: 10px; font-weight: 900; color: var(--red); }
+.season-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--navy); border-radius: 5px; }
+.season-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 70px; gap: 1px; }
+.season-k { font-family: var(--font-mono); font-size: 8px; font-weight: 700; color: #B7BEC9; text-transform: uppercase; }
+.season-v { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: var(--brass); line-height: 1; }
+.next-gp { width: 100%; justify-content: flex-start; }
+.season-note { font-family: var(--font-body); font-size: 10px; line-height: 1.5; color: var(--ink-muted); }
+
+/* ---------- Finance extras ---------- */
+.finance-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+.finance-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.finance-k { font-family: var(--font-mono); font-size: 8px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; }
+.balance-net em.neg { color: #F0A39A; }
+.flow-legend { display: flex; align-items: center; gap: 8px; }
+.flow-legend-note { margin-left: auto; font-family: var(--font-mono); font-size: 8px; color: var(--ink-muted); }
+.ledger-list { display: flex; flex-direction: column; gap: 0; }
+.expense-row.strong { background: #F2E9D6; font-weight: 900; }
+.expense-row .pos { color: var(--green); }
+.sponsor-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.budget-block { display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--bg); border: 1px solid var(--line-soft); border-radius: 5px; }
+.budget-labels { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.budget-total { font-family: var(--font-mono); font-size: 9px; font-weight: 800; color: var(--ink); }
+.budget-note { font-family: var(--font-mono); font-size: 8px; color: var(--ink-muted); }
+.budget-reserve { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: var(--blue); line-height: 1; }
+.payout-name { font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--ink); }
+.payout-note { font-family: var(--font-mono); font-size: 9px; color: var(--ink-muted); line-height: 1.4; }
+
+/* ---------- Calendar extras ---------- */
+.cols-calendar { grid-template-columns: 48px minmax(0, 1fr) 120px 70px 116px; gap: 8px; }
+.calendar-table .drow { min-height: 46px; }
+.calendar-actions { margin-top: 2px; }
+
+@media (max-width: 1180px) {
+  .chart-grid, .podium-row { grid-template-columns: minmax(0, 1fr); }
+  .standings-lower { grid-template-columns: minmax(0, 1fr); }
+  .finance-layout { grid-template-columns: minmax(0, 1fr); }
+  .dyno-display { flex-direction: column; }
+  .dyno-side { flex: 0 0 auto; }
+  .race-data-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .race-hero { flex-direction: column; align-items: stretch; }
+  .hero-details { flex: 0 0 auto; padding: 6px 4px; }
+  .race-data-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .perf-summary, .project-facts, .resource-grid { grid-template-columns: 1fr; }
+  .blueprint { min-height: 380px; overflow-x: auto; }
+  .finance-metrics, .driver-stats { grid-template-columns: 1fr; }
+  .cols-calendar { grid-template-columns: 38px minmax(0, 1fr) 100px; }
+  .cols-calendar > :nth-child(4), .cols-calendar > :nth-child(5) { display: none; }
+  .pitwall { height: auto; }
+  .pitwall .pit-map { min-height: 320px; }
+}
+@media (max-width: 440px) {
+  .metric-grid.two { grid-template-columns: 1fr; }
+  .cols-calendar { grid-template-columns: 34px minmax(0, 1fr) 90px; }
+}

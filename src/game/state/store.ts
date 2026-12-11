@@ -7,7 +7,7 @@ import type { PartInstance } from '@/game/types';
 import type { RaceResultRecord } from '@/game/types/season';
 
 export type ScreenId =
-  | 'workshop' | 'dyno' | 'garage' | 'rnd' | 'calendar' | 'race' | 'standings' | 'finance';
+  | 'dashboard' | 'workshop' | 'dyno' | 'garage' | 'rnd' | 'calendar' | 'race' | 'standings' | 'finance';
 
 interface GameSlice {
   save: SaveGame;
@@ -36,7 +36,7 @@ const PRIZE: Record<number, number> = { 1: 50000, 2: 35000, 3: 25000, 4: 15000, 
 
 export const useAppStore = create<AppStore>((set, get) => ({
   save: createDefaultSave(1),
-  screen: 'workshop',
+  screen: 'dashboard',
   newGame: (seed: number) => set({ save: createDefaultSave(seed) }),
   load: (raw: string) => set({ save: deserialize(raw) }),
   exportSave: () => serialize(get().save),

@@ -11,90 +11,77 @@ interface Props {
 
 export function EngineSchematic({ profile, boostTarget, afr, advanceDeg, redlineRpm, peakPowerCv }: Props) {
   const turbo = profile.aspiration === 'turbo';
-  const cylinders = profile.cylinders;
-  const layout = profile.layout;
   const boost = Math.min(boostTarget, profile.boostCap);
-  const heat = Math.min(1, (advanceDeg - 20) / 20 * 0.5 + (afr > (turbo ? 12.8 : 13.5) ? 0.3 : 0) + (turbo ? boost / Math.max(1, profile.boostCap) * 0.4 : 0.1));
-  const hot = heatColor(heat);
-  const boreY = layout === 'V8' ? 34 : 38;
-  const boreH = layout === 'V8' ? 26 : 24;
-  const boreW = 18;
-  const gap = 4;
-  const totalW = cylinders * boreW + (cylinders - 1) * gap;
-  const startX = 80 - totalW / 2;
-  const pipes = turbo ? profile.turboCount : 0;
+  const banks = profile.layout === 'V8' ? 4 : profile.cylinders >= 6 ? 3 : 2;
 
   return (
-    <svg className="engine-schematic" viewBox="0 0 160 120" role="img" aria-label="Esquema do motor">
-      <rect x="0" y="0" width="160" height="120" fill="#12110f" />
-      {/* block */}
-      <rect x="18" y="28" width="124" height="58" rx="2" fill="#2a2622" stroke="#6b5a3a" strokeWidth="1.5" />
-      <rect x="22" y="32" width="116" height="10" fill="#1f1c18" stroke="#4a4236" strokeWidth="0.8" />
-      <text x="80" y="40" textAnchor="middle" fontSize="6" fill="#c9a86a" fontFamily="Consolas, monospace">{profile.label}</text>
+    <svg className="engine-schematic" viewBox="0 0 360 150" role="img" aria-label="Esquema do motor">
+      <Radiator x={12} side="left" />
+      <Radiator x={296} side="right" />
 
-      {/* cylinders */}
-      {Array.from({ length: cylinders }).map((_, i) => {
-        const x = startX + i * (boreW + gap);
-        const fill = i % 2 === 0 ? '#3a2f24' : '#332a21';
+      <rect x="96" y="34" width="168" height="82" rx="12" fill="#626A75" stroke="#090D15" strokeWidth="2" />
+      <rect x="104" y="24" width="152" height="28" rx="8" fill="#A7AEB0" stroke="#171B22" strokeWidth="1.5" />
+      <rect x="104" y="98" width="152" height="28" rx="8" fill="#A7AEB0" stroke="#171B22" strokeWidth="1.5" />
+      <rect x="136" y="42" width="88" height="66" rx="6" fill="#E0D9C9" stroke="#111622" strokeWidth="1.5" />
+      <rect x="158" y="50" width="44" height="50" rx="5" fill="#424956" stroke="#080D16" strokeWidth="1" />
+
+      {Array.from({ length: banks }).map((_, i) => {
+        const x = 116 + i * (128 / Math.max(1, banks - 1));
         return (
-          <g key={i}>
-            <rect x={x} y={boreY} width={boreW} height={boreH} rx="1" fill={fill} stroke="#8a734a" strokeWidth="0.8" />
-            <rect x={x + 4} y={boreY + 4} width={boreW - 8} height={boreH - 10} rx="1" fill={hot} opacity="0.35" />
-            <line x1={x + boreW / 2} y1={boreY + boreH - 6} x2={x + boreW / 2} y2={boreY + boreH + 10} stroke="#a89e8c" strokeWidth="1" />
-            <circle cx={x + boreW / 2} cy={boreY + boreH + 12} r="2.2" fill="none" stroke="#a89e8c" strokeWidth="0.8" />
+          <g key={`p${i}`}>
+            <circle cx={x} cy="38" r="9" fill="#414853" stroke="#DDD3C1" strokeWidth="1.5" />
+            <circle cx={x} cy="112" r="9" fill="#414853" stroke="#DDD3C1" strokeWidth="1.5" />
           </g>
         );
       })}
 
-      {/* crank */}
-      <rect x="24" y="78" width="112" height="5" rx="1" fill="#5a5246" stroke="#8a734a" strokeWidth="0.7" />
-      <text x="80" y="97" textAnchor="middle" fontSize="5" fill="#a89e8c" fontFamily="Consolas, monospace">VIRABREQUIM / {layout}</text>
+      <path d="M150 30 C150 14 210 14 210 30" fill="none" stroke="#CE7442" strokeWidth="4" strokeLinecap="round" />
+      <path d="M150 120 C150 136 210 136 210 120" fill="none" stroke="#CE7442" strokeWidth="4" strokeLinecap="round" />
+      <path d="M104 44 C82 44 78 64 96 70" fill="none" stroke="#CE7442" strokeWidth="3" />
+      <path d="M256 44 C278 44 282 64 264 70" fill="none" stroke="#CE7442" strokeWidth="3" />
 
-      {/* intake plenum */}
-      <rect x="34" y="16" width="52" height="10" rx="1" fill="#2f3a2f" stroke="#6a9a5a" strokeWidth="0.8" />
-      <text x="60" y="23" textAnchor="middle" fontSize="4.5" fill="#b9d7a8" fontFamily="Consolas, monospace">{profile.induction === 'carbs' ? 'CARBURADORES' : 'INJEÇÃO'}</text>
-      {Array.from({ length: Math.min(cylinders, 6) }).map((_, i) => {
-        const x = startX + i * (boreW + gap) + boreW / 2;
-        return <line key={i} x1={x} y1={26} x2={x} y2={34} stroke="#6a9a5a" strokeWidth="0.8" />;
-      })}
-
-      {/* turbo / exhaust */}
       {turbo ? (
         <g>
-          {Array.from({ length: pipes }).map((_, i) => {
-            const tx = pipes === 1 ? 118 : (i === 0 ? 110 : 132);
-            const ty = 48;
-            return (
-              <g key={i}>
-                <circle cx={tx} cy={ty} r="9" fill="#3a2a22" stroke="#c97a5a" strokeWidth="1" />
-                <circle cx={tx} cy={ty} r="5" fill="none" stroke="#d4a040" strokeWidth="0.8" />
-                <circle cx={tx} cy={ty} r="2" fill="#d4a040" opacity={0.4 + boost / Math.max(1, profile.boostCap) * 0.6} />
-                <line x1={tx - 9} y1={ty} x2={100} y2={ty - 4 + i * 8} stroke="#c97a5a" strokeWidth="1" />
-                <text x={tx} y={ty + 16} textAnchor="middle" fontSize="4" fill="#d4a040" fontFamily="Consolas, monospace">T{i + 1}</text>
-              </g>
-            );
-          })}
-          <text x="122" y="74" textAnchor="middle" fontSize="4.5" fill="#f0c080" fontFamily="Consolas, monospace">BOOST {boost.toFixed(1)}bar</text>
+          <circle cx="286" cy="72" r="19" fill="#BE7543" stroke="#111622" strokeWidth="2" />
+          <circle cx="286" cy="72" r="10" fill="none" stroke="#F0C080" strokeWidth="2" />
+          <circle cx="286" cy="72" r="4" fill="#FFC72C" opacity={0.35 + (boost / Math.max(1, profile.boostCap)) * 0.65} />
+          <text x="286" y="102" textAnchor="middle" fontSize="8" fontWeight="800" fill="#FFC72C">T{profile.turboCount}</text>
+          {profile.turboCount > 1 ? (
+            <>
+              <circle cx="286" cy="34" r="14" fill="#BE7543" stroke="#111622" strokeWidth="2" />
+              <circle cx="286" cy="34" r="6" fill="none" stroke="#F0C080" strokeWidth="2" />
+            </>
+          ) : null}
         </g>
       ) : (
         <g>
-          <rect x="122" y="44" width="28" height="10" rx="1" fill="#2a2520" stroke="#8a734a" strokeWidth="0.8" />
-          <text x="136" y="51" textAnchor="middle" fontSize="4.2" fill="#a89e8c" fontFamily="Consolas, monospace">NA / ESC</text>
-          <line x1={100} y1={50} x2={122} y2={50} stroke="#8a734a" strokeWidth="1" />
+          <rect x="268" y="60" width="30" height="24" rx="5" fill="#424956" stroke="#171B22" strokeWidth="1.5" />
+          <text x="283" y="76" textAnchor="middle" fontSize="7" fontWeight="800" fill="#FFF9EC">NA</text>
         </g>
       )}
 
-      {/* gauges */}
-      <text x="8" y="112" fontSize="4.8" fill="#a89e8c" fontFamily="Consolas, monospace">RPM {redlineRpm}</text>
-      <text x="58" y="112" fontSize="4.8" fill="#c9a86a" fontFamily="Consolas, monospace">{peakPowerCv.toFixed(0)}cv</text>
-      <text x="92" y="112" fontSize="4.8" fill={heat > 0.6 ? '#f0b0a4' : '#b9d7a8'} fontFamily="Consolas, monospace">AFR {afr.toFixed(1)}</text>
-      <text x="128" y="112" fontSize="4.8" fill="#a89e8c" fontFamily="Consolas, monospace">AV {advanceDeg.toFixed(0)}°</text>
+      <text x="180" y="82" textAnchor="middle" fontSize="24" fontWeight="900" fill="#FFF9EC" fontFamily="Barlow Condensed, sans-serif">
+        {profile.layout}
+      </text>
+      <text x="14" y="142" fontSize="7" fontWeight="700" fill="#B7BEC9">{redlineRpm} RPM</text>
+      <text x="76" y="142" fontSize="7" fontWeight="700" fill="#FFC72C">{peakPowerCv.toFixed(0)} CV</text>
+      <text x="128" y="142" fontSize="7" fontWeight="700" fill="#B7BEC9">AFR {afr.toFixed(1)}</text>
+      <text x="186" y="142" fontSize="7" fontWeight="700" fill="#B7BEC9">AV {advanceDeg.toFixed(0)}°</text>
+      <text x="236" y="142" fontSize="7" fontWeight="700" fill={turbo ? '#FFC72C' : '#B7BEC9'}>
+        {turbo ? `BOOST ${boost.toFixed(1)}` : 'ASPIRADO'}
+      </text>
     </svg>
   );
 }
 
-function heatColor(t: number): string {
-  if (t > 0.75) return '#d05030';
-  if (t > 0.45) return '#d4a040';
-  return '#6a9a5a';
+function Radiator({ x, side }: { x: number; side: 'left' | 'right' }) {
+  const slats = [0, 1, 2, 3, 4, 5, 6];
+  return (
+    <g>
+      <rect x={x} y="28" width="52" height="94" rx="5" fill="#657585" stroke="#111622" strokeWidth="2" />
+      {slats.map((i) => (
+        <rect key={`${side}${i}`} x={x + 6} y={38 + i * 11} width="40" height="5" rx="1.5" fill={i < 4 ? '#5DB278' : '#5C9CB4'} />
+      ))}
+    </g>
+  );
 }

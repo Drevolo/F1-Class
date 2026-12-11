@@ -1,37 +1,42 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700;800&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --bg: #F2E9D6;
-  --bg-elev: #1C2436;
   --bg-panel: #FFF9EC;
-  --bg-panel-alt: #F7F1E3;
-  --line: #CFC4AE;
-  --line-strong: #181B22;
+  --bg-panel-alt: #F7F0E2;
+  --bg-panel-tint: #F8E7C3;
   --navy: #1C2436;
   --navy-2: #273249;
+  --navy-3: #172033;
+  --navy-deep: #101522;
   --brass: #FFC72C;
   --brass-dim: #D8A91F;
   --ink: #181B22;
-  --ink-muted: #5E5D59;
+  --ink-muted: #6B6A66;
   --ink-inv: #FFF9EC;
   --ink-inv-muted: #D6D8DD;
+  --ink-inv-soft: #D7D8DC;
+  --line: #C8BEAB;
+  --line-strong: #181B22;
+  --line-soft: #D5CCBA;
   --red: #D83A30;
   --green: #397A54;
-  --amber: #D8A040;
+  --amber: #D6A31B;
+  --amber-ink: #8B5C0D;
   --blue: #3367B1;
 
   --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
-  --font-body: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Inter", "Barlow Condensed", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
 
   --radius: 7px;
   --radius-sm: 5px;
+  --radius-panel: 9px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
+  --space-5: 22px;
 }
 
 *,
@@ -40,13 +45,20 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
 }
 
 button {
@@ -58,6 +70,19 @@ button {
   cursor: pointer;
 }
 
-select, input {
+select,
+input {
   font: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+::selection {
+  background: var(--brass);
+  color: var(--ink);
 }
