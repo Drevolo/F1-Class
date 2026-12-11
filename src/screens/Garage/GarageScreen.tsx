@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { Panel } from '@/ui/Panel';
 import { useAppStore } from '@/game/state/store';
 import { PARTS, getPartsBySlot } from '@/game/data/parts';

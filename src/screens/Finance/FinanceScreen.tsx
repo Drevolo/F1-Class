@@ -1,4 +1,4 @@
-import { Panel } from '@/ui/Panel';
+﻿import { Panel } from '@/ui/Panel';
 import { useAppStore } from '@/game/state/store';
 
 export function FinanceScreen() {

@@ -8,7 +8,7 @@ export function CalendarScreen() {
 
   return (
     <div className="screen-grid single">
-      <Panel title={`Calendário ${season.year} — Temporada F1`}>
+      <Panel title={`Calendário ${season.year} - Temporada F1`}>
         <p className="hint">Rodada atual: {season.round > season.calendar.length ? 'Temporada encerrada' : `#${season.round}`}</p>
         <div className="table-wrap"><table className="table">
           <thead>

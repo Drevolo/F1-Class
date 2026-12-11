@@ -7,6 +7,7 @@ import { RaceScreen } from '@/screens/Race/RaceScreen';
 import { CalendarScreen } from '@/screens/Calendar/CalendarScreen';
 import { StandingsScreen } from '@/screens/Standings/StandingsScreen';
 import { PlaceholderScreen } from '@/screens/Placeholder/PlaceholderScreen';
+import { useAppStore } from '@/game/state/store';
 
 const SCREENS = [
   { id: 'workshop', label: 'Oficina' },
@@ -23,6 +24,8 @@ type ScreenId = (typeof SCREENS)[number]['id'];
 
 export function App() {
   const [screen, setScreen] = useState<ScreenId>('workshop');
+  const cash = useAppStore((s) => s.save.team.cash);
+  const season = useAppStore((s) => s.save.season);
 
   return (
     <div className="app">
@@ -33,8 +36,8 @@ export function App() {
           <span className="brand-era">ERA DE OURO</span>
         </div>
         <div className="topbar-status">
-          <span className="topbar-season">TEMPORADA 1985 / RODADA 07</span>
-          <span className="topbar-cash">SALDO $48.500</span>
+          <span className="topbar-season">TEMPORADA {season.year} / RODADA {String(season.round).padStart(2, '0')}</span>
+          <span className="topbar-cash">SALDO $ {cash.toLocaleString('pt-BR')}</span>
         </div>
       </header>
 
