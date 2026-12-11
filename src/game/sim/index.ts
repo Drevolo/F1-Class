@@ -1,4 +1,4 @@
-export { createRng, randRange, randInt } from './rng';
+﻿export { createRng, randRange, randInt } from './rng';
 export type { Rng } from './rng';
 export { clamp } from './clamp';
 export { computeKnock } from './knock';
@@ -7,8 +7,10 @@ export { applyWear } from './damage';
 export { buildFailureReport, pickFailureMode, dominantFactor } from './failure';
 export { getDynoCurve } from './dyno';
 export { runEnduranceTest } from './endurance';
+export { runRace } from './race';
 export type { Rules } from './rules';
 export type { DamageInput, DamageResult, DamageFactors } from './damage';
 export type { KnockInput, KnockResult } from './knock';
 export type { ThermalInput } from './thermal';
 export type { EnduranceResult, EnduranceSnapshot } from './endurance';
+export type { RaceResult, RaceLapSnapshot } from './race';

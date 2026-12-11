@@ -1,4 +1,4 @@
-export interface DamageRules {
+﻿export interface DamageRules {
   wRpm: number;
   wBoost: number;
   wTemp: number;
@@ -46,10 +46,16 @@ export interface EnduranceRules {
   speedFactor: number;
 }
 
+export interface RaceRules {
+  baseLapSeconds: number;
+  stressRpmFactor: number;
+}
+
 export interface Rules {
   damage: DamageRules;
   thermal: ThermalRules;
   knock: KnockRules;
   dyno: DynoRules;
   endurance: EnduranceRules;
+  race: RaceRules;
 }

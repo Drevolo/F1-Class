@@ -1,0 +1,12 @@
+﻿[
+  { "id": "jacarepagua", "name": "Jacarepaguá", "country": "Brasil", "laps": 61, "baseTempC": 32, "stress": 0.72 },
+  { "id": "estoril", "name": "Estoril", "country": "Portugal", "laps": 67, "baseTempC": 24, "stress": 0.68 },
+  { "id": "imola", "name": "San Marino", "country": "Itália", "laps": 60, "baseTempC": 22, "stress": 0.74 },
+  { "id": "monaco", "name": "Monte Carlo", "country": "Mônaco", "laps": 78, "baseTempC": 24, "stress": 0.55 },
+  { "id": "montreal", "name": "Montreal", "country": "Canadá", "laps": 70, "baseTempC": 20, "stress": 0.76 },
+  { "id": "silverstone", "name": "Silverstone", "country": "Reino Unido", "laps": 65, "baseTempC": 18, "stress": 0.86 },
+  { "id": "hockenheim", "name": "Hockenheim", "country": "Alemanha", "laps": 45, "baseTempC": 26, "stress": 0.88 },
+  { "id": "spielberg", "name": "Österreichring", "country": "Áustria", "laps": 52, "baseTempC": 22, "stress": 0.84 },
+  { "id": "zandvoort", "name": "Zandvoort", "country": "Países Baixos", "laps": 70, "baseTempC": 19, "stress": 0.73 },
+  { "id": "monza", "name": "Monza", "country": "Itália", "laps": 51, "baseTempC": 27, "stress": 0.92 }
+]
