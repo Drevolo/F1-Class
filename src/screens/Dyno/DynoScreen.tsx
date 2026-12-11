@@ -31,20 +31,14 @@ export function DynoScreen() {
     const r = runEnduranceTest(engine, specs, typedRules, seed, laps);
     setResult(r);
   };
-
-  const applyWear = () => {
-    if (result) applyEnduranceWear(result.finalParts);
-  };
+  const applyWear = () => { if (result) applyEnduranceWear(result.finalParts); };
 
   return (
     <div>
       <ScreenHeader
         eyebrow="BANCADA 02 / TESTES"
         title="Dinamômetro & Resistência"
-        right={<>
-          <span className="page-tag navy">{profile.label}</span>
-          <span className="page-tag">{profile.redlineRpm} RPM</span>
-        </>}
+        right={<><span className="page-tag navy">{profile.label}</span><span className="page-tag">{profile.redlineRpm} RPM</span></>}
       />
       <div className="screen-grid">
         <Panel title="Curva de Potência / Torque" right={<span className="muted">Pico: {curve.peakPowerCv.toFixed(0)} cv / {curve.peakTorqueNm.toFixed(0)} Nm</span>}>
@@ -66,26 +60,14 @@ export function DynoScreen() {
 
         <div className="stack">
           <Panel title="Motor / Configuração (visual)">
-            <EngineSchematic
-              profile={profile}
-              boostTarget={engine.boostTarget}
-              afr={engine.afr}
-              advanceDeg={engine.advanceDeg}
-              redlineRpm={profile.redlineRpm}
-              peakPowerCv={curve.peakPowerCv}
-            />
-            <p className="hint" style={{ marginTop: 8 }}>
-              O esquema muda conforme o conjunto: layout/bloco, admissão, turbo(s), boost e ajuste. Use a Oficina para trocar peças.
-            </p>
+            <EngineSchematic profile={profile} boostTarget={engine.boostTarget} afr={engine.afr} advanceDeg={engine.advanceDeg} redlineRpm={profile.redlineRpm} peakPowerCv={curve.peakPowerCv} />
+            <p className="hint" style={{ marginTop: 8 }}>O esquema muda conforme o conjunto: layout/bloco, admissão, turbo(s), boost e ajuste. Use a Oficina para trocar peças.</p>
           </Panel>
 
           <Panel title="Teste de Resistência (Dinamômetro)">
             <p className="hint">Simula voltas em carga máxima na configuração atual. O desgaste é real e determinístico.</p>
             <label className="slider">
-              <div className="slider-row">
-                <span className="slider-label">Voltas do teste</span>
-                <span className="slider-value">{laps}</span>
-              </div>
+              <div className="slider-row"><span className="slider-label">Voltas do teste</span><span className="slider-value">{laps}</span></div>
               <input className="slider-input" type="range" min={10} max={300} step={10} value={laps} onChange={(e) => setLaps(Number(e.target.value))} />
             </label>
             <div className="actions">
@@ -96,21 +78,14 @@ export function DynoScreen() {
           </Panel>
 
           <Panel title="Resultado">
-            {!result ? (
-              <p className="muted">Nenhum teste executado ainda.</p>
-            ) : (
+            {!result ? <p className="muted">Nenhum teste executado ainda.</p> : (
               <div className="result">
                 <div className={result.failed ? 'result-badge bad' : 'result-badge good'}>
                   {result.failed ? `FALHA na volta ${result.completedLaps}` : `Sem falha em ${result.completedLaps} voltas`}
                 </div>
                 {result.failureReport ? (
-                  <div className="report">
-                    <div className="report-mode">{labelMode(result.failureReport.mode)}</div>
-                    <p className="report-cause">{result.failureReport.cause}</p>
-                  </div>
-                ) : (
-                  <p className="muted">Configuração aguentou o teste. Verifique o desgaste acumulado.</p>
-                )}
+                  <div className="report"><div className="report-mode">{labelMode(result.failureReport.mode)}</div><p className="report-cause">{result.failureReport.cause}</p></div>
+                ) : <p className="muted">Configuração aguentou o teste. Verifique o desgaste acumulado.</p>}
                 <div className="wear-list">
                   {Object.entries(result.finalParts).map(([slot, part]) => {
                     const spec = PARTS.find((p) => p.id === part.specId);
@@ -120,12 +95,7 @@ export function DynoScreen() {
                   })}
                 </div>
                 {result.failureReport && result.failureReport.warnings.length > 0 ? (
-                  <div className="warnings">
-                    <div className="warnings-title">Avisos antes da falha</div>
-                    <ul>
-                      {result.failureReport.warnings.slice(-6).map((w, i) => <li key={i}>{w}</li>)}
-                    </ul>
-                  </div>
+                  <div className="warnings"><div className="warnings-title">Avisos antes da falha</div><ul>{result.failureReport.warnings.slice(-6).map((w, i) => <li key={i}>{w}</li>)}</ul></div>
                 ) : null}
               </div>
             )}
@@ -137,15 +107,6 @@ export function DynoScreen() {
 }
 
 function labelMode(mode: string): string {
-  const map: Record<string, string> = {
-    piston_melt: 'Pistão fundido',
-    ring_break: 'Anel quebrado',
-    head_gasket: 'Junta do cabeçote',
-    valve_float: 'Flutuação de válvula',
-    bearing_spin: 'Bronzina girada',
-    turbo_overspeed: 'Turbo em overspeed',
-    crank_bearing: 'Mancal do virabrequim',
-    gearbox_clutch: 'Câmbio/embreagem',
-  };
+  const map: Record<string, string> = { piston_melt: 'Pistão fundido', ring_break: 'Anel quebrado', head_gasket: 'Junta do cabeçote', valve_float: 'Flutuação de válvula', bearing_spin: 'Bronzina girada', turbo_overspeed: 'Turbo em overspeed', crank_bearing: 'Mancal do virabrequim', gearbox_clutch: 'Câmbio/embreagem' };
   return map[mode] ?? mode;
 }

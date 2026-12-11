@@ -33,11 +33,8 @@ export function RaceScreen() {
   const onRun = () => {
     if (!track) return;
     const r = runRace(engine, specs, typedRules, track, seed + track.laps + season.round);
-    setResult(r);
-    setViewLap(r.snapshots.length);
-    setMsg('');
+    setResult(r); setViewLap(r.snapshots.length); setMsg('');
   };
-
   const onApply = () => { if (result) { applyEnduranceWear(result.finalParts); setMsg('Desgaste da corrida aplicado ao motor.'); } };
   const onRecord = () => {
     if (!result || !track) return;
@@ -61,16 +58,13 @@ export function RaceScreen() {
           <span className={`page-tag ${result?.failed ? 'red' : ''}`}>{result ? (result.failed ? 'DNF' : 'AO VIVO') : 'STANDBY'}</span>
         </>}
       />
-
       <div className="pitwall-top">
         <Panel title="Pit Wall / Controle de Corrida" right={<span className="muted">Sem visual de pista (MVP) — foco em decisão</span>}>
           <div className="pitwall-controls">
             <label className="part-row">
               <span className="part-label">Circuito</span>
               <select className="select" value={effectiveTrackId} onChange={(e) => setTrackId(e.target.value)} disabled={!!currentEntry && !currentEntry.completed}>
-                {TRACKS.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name} ({t.country}) - {t.laps}v</option>
-                ))}
+                {TRACKS.map((t) => (<option key={t.id} value={t.id}>{t.name} ({t.country}) - {t.laps}v</option>))}
               </select>
             </label>
             <div className="actions">
@@ -153,16 +147,9 @@ export function RaceScreen() {
               <div className={result.failed ? 'result-badge bad' : 'result-badge good'}>
                 {result.failed ? `DNF - falha na volta ${result.completedLaps}/${result.totalLaps}` : `BANDEIRADA - P${result.position} (${formatTime(result.totalTimeSec)})`}
               </div>
-              {result.failureReport ? (
-                <div className="report"><div className="report-mode">{labelMode(result.failureReport.mode)}</div><p className="report-cause">{result.failureReport.cause}</p></div>
-              ) : <p className="muted">Corrida concluída sem falha mecânica.</p>}
+              {result.failureReport ? (<div className="report"><div className="report-mode">{labelMode(result.failureReport.mode)}</div><p className="report-cause">{result.failureReport.cause}</p></div>) : <p className="muted">Corrida concluída sem falha mecânica.</p>}
               {last ? <p className="hint">Última leitura: EGT {last.egtC.toFixed(0)}°C · Temp {last.tempC.toFixed(0)}°C · Knock {(last.knock * 100).toFixed(0)}% · Óleo {last.oilPressureBar.toFixed(2)} bar</p> : null}
-              <div className="warnings">
-                <div className="warnings-title">Mensagens</div>
-                <ul>
-                  {(result.failureReport?.warnings?.length ? result.failureReport.warnings.slice(-8) : ['Sem alertas críticos.']).map((w, i) => <li key={i}>{w}</li>)}
-                </ul>
-              </div>
+              <div className="warnings"><div className="warnings-title">Mensagens</div><ul>{(result.failureReport?.warnings?.length ? result.failureReport.warnings.slice(-8) : ['Sem alertas críticos.']).map((w, i) => <li key={i}>{w}</li>)}</ul></div>
             </div>
           )}
         </Panel>
@@ -183,17 +170,10 @@ export function RaceScreen() {
 }
 
 function TelemetryCell({ label, value, unit, warn }: { label: string; value: string; unit: string; warn?: boolean }) {
-  return (
-    <div className={`telemetry-cell ${warn ? 'warn' : ''}`}>
-      <span className="telemetry-label">{label}</span>
-      <span className="telemetry-value">{value}<small>{unit}</small></span>
-    </div>
-  );
+  return (<div className={`telemetry-cell ${warn ? 'warn' : ''}`}><span className="telemetry-label">{label}</span><span className="telemetry-value">{value}<small>{unit}</small></span></div>);
 }
-
 function labelMode(mode: string): string {
   const map: Record<string, string> = { piston_melt: 'Pistão fundido', ring_break: 'Anel quebrado', head_gasket: 'Junta do cabeçote', valve_float: 'Flutuação de válvula', bearing_spin: 'Bronzina girada', turbo_overspeed: 'Turbo em overspeed', crank_bearing: 'Mancal do virabrequim', gearbox_clutch: 'Câmbio/embreagem' };
   return map[mode] ?? mode;
 }
-
 function formatTime(totalSec: number): string { const m = Math.floor(totalSec / 60); const s = totalSec - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; }

@@ -21,10 +21,10 @@ export function FinanceScreen() {
       <ScreenHeader
         eyebrow="ADMINISTRAÇÃO / CONTAS"
         title="Finanças da Equipe"
-        right={<span className={`page-tag ${balance >= 0 ? '' : 'red'}`}>{balance >= 0 ? 'NO AZUL' : 'DÉFICIT'}</span>}
+        right={<span className={`page-tag ${balance >= 0 ? 'navy' : 'red'}`}>{balance >= 0 ? 'NO AZUL' : 'DÉFICIT'}</span>}
       />
       <div className="screen-grid single">
-        <Panel title="Balanço financeiro">
+        <Panel title="Balanço financeiro" right={<span className="muted">Temporada 1985</span>}>
           <div className="stats" style={{ maxWidth: 520 }}>
             {rows.map(([k, v]) => (
               <div className="stat" key={k}>
