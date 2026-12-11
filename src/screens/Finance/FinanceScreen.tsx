@@ -1,4 +1,5 @@
 ﻿import { Panel } from '@/ui/Panel';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useAppStore } from '@/game/state/store';
 
 export function FinanceScreen() {
@@ -16,24 +17,31 @@ export function FinanceScreen() {
   const balance = team.sponsorsIncome + team.prizeMoney - team.partsCost - team.salaries;
 
   return (
-    <div className="screen-grid single">
-      <Panel title="Finanças da Equipe">
-        <div className="stats" style={{ maxWidth: 520 }}>
-          {rows.map(([k, v]) => (
-            <div className="stat" key={k}>
-              <span className="stat-k">{k}</span>
-              <span className="stat-v">{v}</span>
+    <div>
+      <ScreenHeader
+        eyebrow="ADMINISTRAÇÃO / CONTAS"
+        title="Finanças da Equipe"
+        right={<span className={`page-tag ${balance >= 0 ? '' : 'red'}`}>{balance >= 0 ? 'NO AZUL' : 'DÉFICIT'}</span>}
+      />
+      <div className="screen-grid single">
+        <Panel title="Balanço financeiro">
+          <div className="stats" style={{ maxWidth: 520 }}>
+            {rows.map(([k, v]) => (
+              <div className="stat" key={k}>
+                <span className="stat-k">{k}</span>
+                <span className="stat-v">{v}</span>
+              </div>
+            ))}
+            <div className="stat">
+              <span className="stat-k">Balanço (acumulado)</span>
+              <span className="stat-v" style={{ color: balance >= 0 ? 'var(--green)' : 'var(--red)' }}>
+                {formatMoney(balance)}
+              </span>
             </div>
-          ))}
-          <div className="stat">
-            <span className="stat-k">Balanço (acumulado)</span>
-            <span className="stat-v" style={{ color: balance >= 0 ? 'var(--green)' : 'var(--red)' }}>
-              {formatMoney(balance)}
-            </span>
           </div>
-        </div>
-        <p className="hint">Compre peças na Garagem. O teste no dinamômetro desgasta peças; falhas custam desempenho na corrida (Fase 4).</p>
-      </Panel>
+          <p className="hint">Compre peças na Garagem. O teste no dinamômetro desgasta peças; falhas custam desempenho na corrida.</p>
+        </Panel>
+      </div>
     </div>
   );
 }

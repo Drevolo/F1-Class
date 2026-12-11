@@ -2,6 +2,7 @@
 import { Panel } from '@/ui/Panel';
 import { StatBar } from '@/ui/StatBar';
 import { Slider } from '@/ui/Slider';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 import { EngineSchematic } from '@/screens/Dyno/EngineSchematic';
 import { useAppStore } from '@/game/state/store';
 import { PARTS, getPartsBySlot } from '@/game/data/parts';
@@ -50,87 +51,94 @@ export function WorkshopScreen() {
   const maxBoost = Math.max(0, ...specs.map((p) => p.boostMax));
 
   return (
-    <div className="screen-grid">
-      <Panel title="Montagem do Motor (F1 1985)">
-        <label className="part-row" style={{ marginBottom: 12 }}>
-          <span className="part-label">Kit 1985</span>
-          <select className="select" defaultValue="" onChange={(e) => { if (e.target.value) applyEngineKit(e.target.value); }}>
-            <option value="">Selecionar kit...</option>
-            {ENGINE_KITS_1985.map((k) => (
-              <option key={k.id} value={k.id}>{k.name}</option>
-            ))}
-          </select>
-        </label>
-        <div className="parts-list">
-          {DEFAULT_ENGINE_SLOTS.map((slot) => {
-            const options = getPartsBySlot(slot);
-            const current = engine.parts[slot]?.specId ?? '';
-            return (
-              <label key={slot} className="part-row">
-                <span className="part-label">{SLOT_LABELS[slot] ?? slot}</span>
-                <select className="select" value={current} onChange={(e) => setEnginePart(slot, e.target.value)}>
-                  {options.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
-              </label>
-            );
-          })}
-        </div>
-      </Panel>
-
-      <div className="stack">
-        <Panel title="Motor / Visual da Configuração" right={<span className="muted">Muda com as peças</span>}>
-          <EngineSchematic
-            profile={profile}
-            boostTarget={engine.boostTarget}
-            afr={engine.afr}
-            advanceDeg={engine.advanceDeg}
-            redlineRpm={profile.redlineRpm}
-            peakPowerCv={curve.peakPowerCv}
-          />
-          <div className="engine-profile-strip">
-            <span className="profile-tag"><strong>ID</strong>{profile.label}</span>
-            <span className="profile-tag"><strong>Cil.</strong>{profile.cylinders} ({profile.layout})</span>
-            <span className="profile-tag"><strong>Indução</strong>{profile.induction === 'carbs' ? 'Carburadores' : 'Injeção'}</span>
-            <span className={`profile-tag ${profile.aspiration === 'turbo' ? 'hot' : 'good'}`}><strong>Boost</strong>{profile.aspiration === 'turbo' ? `${engine.boostTarget.toFixed(1)}/${profile.boostCap.toFixed(1)} bar` : 'NA'}</span>
-            <span className="profile-tag"><strong>Redline</strong>{profile.redlineRpm} rpm</span>
-          </div>
-        </Panel>
-
-        <Panel title="Ajustes (Oficina)" right={<button className="btn" type="button" onClick={resetEngineWear}>Zerar desgaste</button>}>
-          <div className="actions" style={{ marginBottom: 10 }}>
-            <button className="btn" type="button" onClick={() => setTuning(PRESETS.segura)}>Preset seguro</button>
-            <button className="btn" type="button" onClick={() => setTuning(PRESETS.agressiva)}>Preset agressivo</button>
-            <button className="btn" type="button" onClick={() => setTuning(PRESETS.quali)}>Preset quali</button>
-          </div>
-          <Slider label="Mistura (AFR)" value={engine.afr} min={11.0} max={14.5} step={0.1} onChange={(v) => setTuning({ afr: v })} />
-          <Slider label="Avanço de ignição" value={engine.advanceDeg} min={20} max={40} step={1} unit="°" onChange={(v) => setTuning({ advanceDeg: v })} />
-          <Slider label="Boost alvo" value={engine.boostTarget} min={0} max={5.5} step={0.1} unit="bar" onChange={(v) => setTuning({ boostTarget: v })} />
-          <Slider label="Limite de giro" value={engine.redlineRpm} min={7000} max={13000} step={100} unit="rpm" onChange={(v) => setTuning({ redlineRpm: v })} />
-          <p className="hint">1985: 1.5L turbo ou 3.0L aspirado. Boost alto dá potência e risco real de quebra.</p>
-          {maxBoost <= 0 && engine.boostTarget > 0 ? <p className="hint" style={{ color: 'var(--amber)' }}>Motor aspirado: boost não gera ganho.</p> : null}
-          {engine.redlineRpm > profile.redlineRpm ? <p className="hint" style={{ color: 'var(--amber)' }}>Redline limitada pelas peças para {profile.redlineRpm} rpm (ajuste/peças definem o corte real).</p> : null}
-        </Panel>
-
-        <Panel title="Resumo do Conjunto">
-          <div className="stats">
-            <div className="stat"><span className="stat-k">Potência base</span><span className="stat-v">{power} cv</span></div>
-            <div className="stat"><span className="stat-k">Torque base</span><span className="stat-v">{torque} Nm</span></div>
-            <div className="stat"><span className="stat-k">Pico estim. (dyno)</span><span className="stat-v">{curve.peakPowerCv.toFixed(0)} cv</span></div>
-            <div className="stat"><span className="stat-k">Peso / Custo</span><span className="stat-v">{weight.toFixed(1)} kg / ${cost}</span></div>
-          </div>
-          <div className="wear-list">
+    <div>
+      <ScreenHeader
+        eyebrow="BANCADA 01 / MONTAGEM"
+        title="Montagem do Motor"
+        right={<span className="page-tag red">{profile.aspiration === 'turbo' ? 'TURBO' : 'ASPIRADO'}</span>}
+      />
+      <div className="screen-grid">
+        <Panel title="Montagem do Motor (F1 1985)" right={<span className="muted">Troca peças e kit</span>}>
+          <label className="part-row" style={{ marginBottom: 12 }}>
+            <span className="part-label">Kit 1985</span>
+            <select className="select" defaultValue="" onChange={(e) => { if (e.target.value) applyEngineKit(e.target.value); }}>
+              <option value="">Selecionar kit...</option>
+              {ENGINE_KITS_1985.map((k) => (
+                <option key={k.id} value={k.id}>{k.name}</option>
+              ))}
+            </select>
+          </label>
+          <div className="parts-list">
             {DEFAULT_ENGINE_SLOTS.map((slot) => {
-              const inst = engine.parts[slot];
-              if (!inst) return null;
-              const spec = PARTS.find((p) => p.id === inst.specId);
-              const dmg = inst.damage;
-              const color = dmg >= 0.9 ? 'red' : dmg >= 0.7 ? 'amber' : 'green';
-              return <StatBar key={slot} label={spec?.name ?? slot} value={dmg} max={1} color={color} showValue={`${(dmg * 100).toFixed(1)}%`} />;
+              const options = getPartsBySlot(slot);
+              const current = engine.parts[slot]?.specId ?? '';
+              return (
+                <label key={slot} className="part-row">
+                  <span className="part-label">{SLOT_LABELS[slot] ?? slot}</span>
+                  <select className="select" value={current} onChange={(e) => setEnginePart(slot, e.target.value)}>
+                    {options.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </label>
+              );
             })}
           </div>
         </Panel>
+
+        <div className="stack">
+          <Panel title="Motor / Visual da Configuração" right={<span className="muted">Muda com as peças</span>}>
+            <EngineSchematic
+              profile={profile}
+              boostTarget={engine.boostTarget}
+              afr={engine.afr}
+              advanceDeg={engine.advanceDeg}
+              redlineRpm={profile.redlineRpm}
+              peakPowerCv={curve.peakPowerCv}
+            />
+            <div className="engine-profile-strip">
+              <span className="profile-tag"><strong>ID</strong>{profile.label}</span>
+              <span className="profile-tag"><strong>Cil.</strong>{profile.cylinders} ({profile.layout})</span>
+              <span className="profile-tag"><strong>Indução</strong>{profile.induction === 'carbs' ? 'Carburadores' : 'Injeção'}</span>
+              <span className={`profile-tag ${profile.aspiration === 'turbo' ? 'hot' : 'good'}`}><strong>Boost</strong>{profile.aspiration === 'turbo' ? `${engine.boostTarget.toFixed(1)}/${profile.boostCap.toFixed(1)} bar` : 'NA'}</span>
+              <span className="profile-tag"><strong>Redline</strong>{profile.redlineRpm} rpm</span>
+            </div>
+          </Panel>
+
+          <Panel title="Ajustes (Oficina)" right={<button className="btn" type="button" onClick={resetEngineWear}>Zerar desgaste</button>}>
+            <div className="actions" style={{ marginBottom: 10 }}>
+              <button className="btn" type="button" onClick={() => setTuning(PRESETS.segura)}>Preset seguro</button>
+              <button className="btn" type="button" onClick={() => setTuning(PRESETS.agressiva)}>Preset agressivo</button>
+              <button className="btn" type="button" onClick={() => setTuning(PRESETS.quali)}>Preset quali</button>
+            </div>
+            <Slider label="Mistura (AFR)" value={engine.afr} min={11.0} max={14.5} step={0.1} onChange={(v) => setTuning({ afr: v })} />
+            <Slider label="Avanço de ignição" value={engine.advanceDeg} min={20} max={40} step={1} unit="°" onChange={(v) => setTuning({ advanceDeg: v })} />
+            <Slider label="Boost alvo" value={engine.boostTarget} min={0} max={5.5} step={0.1} unit="bar" onChange={(v) => setTuning({ boostTarget: v })} />
+            <Slider label="Limite de giro" value={engine.redlineRpm} min={7000} max={13000} step={100} unit="rpm" onChange={(v) => setTuning({ redlineRpm: v })} />
+            <p className="hint">1985: 1.5L turbo ou 3.0L aspirado. Boost alto dá potência e risco real de quebra.</p>
+            {maxBoost <= 0 && engine.boostTarget > 0 ? <p className="hint" style={{ color: 'var(--amber)' }}>Motor aspirado: boost não gera ganho.</p> : null}
+            {engine.redlineRpm > profile.redlineRpm ? <p className="hint" style={{ color: 'var(--amber)' }}>Redline limitada pelas peças para {profile.redlineRpm} rpm (ajuste/peças definem o corte real).</p> : null}
+          </Panel>
+
+          <Panel title="Resumo do Conjunto">
+            <div className="stats">
+              <div className="stat"><span className="stat-k">Potência base</span><span className="stat-v">{power} cv</span></div>
+              <div className="stat"><span className="stat-k">Torque base</span><span className="stat-v">{torque} Nm</span></div>
+              <div className="stat"><span className="stat-k">Pico estim. (dyno)</span><span className="stat-v">{curve.peakPowerCv.toFixed(0)} cv</span></div>
+              <div className="stat"><span className="stat-k">Peso / Custo</span><span className="stat-v">{weight.toFixed(1)} kg / ${cost}</span></div>
+            </div>
+            <div className="wear-list">
+              {DEFAULT_ENGINE_SLOTS.map((slot) => {
+                const inst = engine.parts[slot];
+                if (!inst) return null;
+                const spec = PARTS.find((p) => p.id === inst.specId);
+                const dmg = inst.damage;
+                const color = dmg >= 0.9 ? 'red' : dmg >= 0.7 ? 'amber' : 'green';
+                return <StatBar key={slot} label={spec?.name ?? slot} value={dmg} max={1} color={color} showValue={`${(dmg * 100).toFixed(1)}%`} />;
+              })}
+            </div>
+          </Panel>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 ﻿import { useMemo, useState } from 'react';
 import { Panel } from '@/ui/Panel';
 import { StatBar } from '@/ui/StatBar';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useAppStore } from '@/game/state/store';
 import { getInstalledSpecs } from '@/game/state/engine';
 import { TRACKS, type TrackData } from '@/game/data/tracks';
@@ -52,6 +53,15 @@ export function RaceScreen() {
 
   return (
     <div className="race-pitwall">
+      <ScreenHeader
+        eyebrow="PIT WALL / SESSÃO DE CORRIDA"
+        title="Estratégia & Telemetria"
+        right={<>
+          <span className="page-tag navy">VOLTA {shown ? `${shown.lap}/${result?.totalLaps ?? track?.laps ?? 0}` : `0/${track?.laps ?? 0}`}</span>
+          <span className={`page-tag ${result?.failed ? 'red' : ''}`}>{result ? (result.failed ? 'DNF' : 'AO VIVO') : 'STANDBY'}</span>
+        </>}
+      />
+
       <div className="pitwall-top">
         <Panel title="Pit Wall / Controle de Corrida" right={<span className="muted">Sem visual de pista (MVP) — foco em decisão</span>}>
           <div className="pitwall-controls">
@@ -59,7 +69,7 @@ export function RaceScreen() {
               <span className="part-label">Circuito</span>
               <select className="select" value={effectiveTrackId} onChange={(e) => setTrackId(e.target.value)} disabled={!!currentEntry && !currentEntry.completed}>
                 {TRACKS.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name} ({t.country}) — {t.laps}v</option>
+                  <option key={t.id} value={t.id}>{t.name} ({t.country}) - {t.laps}v</option>
                 ))}
               </select>
             </label>
@@ -85,7 +95,7 @@ export function RaceScreen() {
               <span className="status-pill">{result ? (result.failed ? 'DNF' : 'RUN') : 'STBY'}</span>
             </div>
             <div className="timing-row muted-row">
-              <span className="pos">P-</span><span>Rivais (sim. comparativa)</span><span>{track?.laps ?? 0}/{track?.laps ?? 0}</span><span>—</span><span className="status-pill">SIM</span>
+              <span className="pos">P-</span><span>Rivais (sim. comparativa)</span><span>{track?.laps ?? 0}/{track?.laps ?? 0}</span><span>-</span><span className="status-pill">SIM</span>
             </div>
           </div>
           <div className="track-meta">
@@ -141,7 +151,7 @@ export function RaceScreen() {
           {!result ? <p className="muted">Sem mensagens. O rádio aparece durante/apos a simulação.</p> : (
             <div className="radio-log">
               <div className={result.failed ? 'result-badge bad' : 'result-badge good'}>
-                {result.failed ? `DNF — falha na volta ${result.completedLaps}/${result.totalLaps}` : `BANDEIRADA — P${result.position} (${formatTime(result.totalTimeSec)})`}
+                {result.failed ? `DNF - falha na volta ${result.completedLaps}/${result.totalLaps}` : `BANDEIRADA - P${result.position} (${formatTime(result.totalTimeSec)})`}
               </div>
               {result.failureReport ? (
                 <div className="report"><div className="report-mode">{labelMode(result.failureReport.mode)}</div><p className="report-cause">{result.failureReport.cause}</p></div>
