@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 dist/
 dist-ssr/
 *.local
@@ -17,7 +17,10 @@ coverage/
 *.tsbuildinfo
 .vite/
 
-Print/
-
+# reference assets (tracked intentionally for handoff)
+Print/*
+!Print/*.jpeg
+!Print/*.jpg
+!Print/*.png
 *.pen
-
+!Visual.pen
