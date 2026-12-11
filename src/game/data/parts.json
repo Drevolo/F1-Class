@@ -1,0 +1,39 @@
+[
+  { "id": "block-iron", "name": "Bloco de Ferro", "slot": "block", "category": "engine", "basePower": 35, "baseTorque": 55, "rpmLimit": 8500, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.95, "weightKg": 60, "cost": 1800, "baseWear": 0.001 },
+  { "id": "block-alu", "name": "Bloco de Alumínio", "slot": "block", "category": "engine", "basePower": 38, "baseTorque": 50, "rpmLimit": 9000, "boostMax": 0, "tempMaxC": 1100, "reliability": 0.9, "weightKg": 45, "cost": 3200, "baseWear": 0.0012 },
+
+  { "id": "head-stock", "name": "Cabeçote Original", "slot": "head", "category": "engine", "basePower": 18, "baseTorque": 18, "rpmLimit": 7600, "boostMax": 0, "tempMaxC": 1050, "reliability": 0.94, "weightKg": 18, "cost": 900, "baseWear": 0.0012 },
+  { "id": "head-sport", "name": "Cabeçote Esportivo", "slot": "head", "category": "engine", "basePower": 28, "baseTorque": 22, "rpmLimit": 8200, "boostMax": 0, "tempMaxC": 1050, "reliability": 0.9, "weightKg": 17, "cost": 1600, "baseWear": 0.0015 },
+  { "id": "head-race", "name": "Cabeçote de Corrida", "slot": "head", "category": "engine", "basePower": 36, "baseTorque": 24, "rpmLimit": 9000, "boostMax": 0, "tempMaxC": 1000, "reliability": 0.84, "weightKg": 16, "cost": 2800, "baseWear": 0.0019 },
+
+  { "id": "pistons-cast", "name": "Pistões Fundidos", "slot": "pistons", "category": "engine", "basePower": 10, "baseTorque": 10, "rpmLimit": 7400, "boostMax": 0.8, "tempMaxC": 980, "reliability": 0.86, "weightKg": 4.2, "cost": 700, "baseWear": 0.005 },
+  { "id": "pistons-forged", "name": "Pistões Forjados", "slot": "pistons", "category": "engine", "basePower": 15, "baseTorque": 15, "rpmLimit": 8200, "boostMax": 1.4, "tempMaxC": 1050, "reliability": 0.9, "weightKg": 4.0, "cost": 1500, "baseWear": 0.0035 },
+  { "id": "pistons-race", "name": "Pistões de Competição", "slot": "pistons", "category": "engine", "basePower": 18, "baseTorque": 16, "rpmLimit": 9000, "boostMax": 1.8, "tempMaxC": 1080, "reliability": 0.84, "weightKg": 3.8, "cost": 2600, "baseWear": 0.0042 },
+
+  { "id": "crank-stock", "name": "Virabrequim Original", "slot": "crankshaft", "category": "engine", "basePower": 8, "baseTorque": 20, "rpmLimit": 7600, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.93, "weightKg": 20, "cost": 900, "baseWear": 0.0013 },
+  { "id": "crank-steel", "name": "Virabrequim de Aço", "slot": "crankshaft", "category": "engine", "basePower": 10, "baseTorque": 28, "rpmLimit": 8500, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.92, "weightKg": 18, "cost": 1700, "baseWear": 0.0011 },
+  { "id": "crank-billet", "name": "Virabrequim Billet", "slot": "crankshaft", "category": "engine", "basePower": 12, "baseTorque": 34, "rpmLimit": 9200, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.9, "weightKg": 17, "cost": 3200, "baseWear": 0.0013 },
+
+  { "id": "intake-single", "name": "Carburador Simples", "slot": "intake", "category": "engine", "basePower": 10, "baseTorque": 8, "rpmLimit": 8000, "boostMax": 0, "tempMaxC": 1100, "reliability": 0.96, "weightKg": 5, "cost": 400, "baseWear": 0.0007 },
+  { "id": "intake-twin", "name": "Carburadores Duplos", "slot": "intake", "category": "engine", "basePower": 18, "baseTorque": 12, "rpmLimit": 8600, "boostMax": 0, "tempMaxC": 1100, "reliability": 0.94, "weightKg": 7, "cost": 850, "baseWear": 0.0009 },
+  { "id": "intake-injection", "name": "Injeção Mecânica", "slot": "intake", "category": "engine", "basePower": 26, "baseTorque": 16, "rpmLimit": 9200, "boostMax": 0, "tempMaxC": 1100, "reliability": 0.92, "weightKg": 8, "cost": 1800, "baseWear": 0.001 },
+
+  { "id": "turbo-none", "name": "Sem Turbo (NA)", "slot": "turbo", "category": "engine", "basePower": 0, "baseTorque": 0, "rpmLimit": 100000, "boostMax": 0, "tempMaxC": 1300, "reliability": 0.99, "weightKg": 0, "cost": 0, "baseWear": 0 },
+  { "id": "turbo-small", "name": "Turbo Pequeno", "slot": "turbo", "category": "engine", "basePower": 35, "baseTorque": 40, "rpmLimit": 120000, "boostMax": 1.2, "tempMaxC": 980, "reliability": 0.86, "weightKg": 10, "cost": 1800, "baseWear": 0.0025 },
+  { "id": "turbo-large", "name": "Turbo Grande", "slot": "turbo", "category": "engine", "basePower": 55, "baseTorque": 65, "rpmLimit": 130000, "boostMax": 1.8, "tempMaxC": 950, "reliability": 0.78, "weightKg": 14, "cost": 3200, "baseWear": 0.0035 },
+
+  { "id": "exhaust-stock", "name": "Escape Original", "slot": "exhaust", "category": "engine", "basePower": 5, "baseTorque": 5, "rpmLimit": 9000, "boostMax": 0, "tempMaxC": 1100, "reliability": 0.97, "weightKg": 14, "cost": 250, "baseWear": 0.0006 },
+  { "id": "exhaust-sport", "name": "Escape Esportivo", "slot": "exhaust", "category": "engine", "basePower": 12, "baseTorque": 9, "rpmLimit": 9200, "boostMax": 0, "tempMaxC": 1100, "reliability": 0.95, "weightKg": 11, "cost": 700, "baseWear": 0.0008 },
+  { "id": "exhaust-race", "name": "Escape de Corrida", "slot": "exhaust", "category": "engine", "basePower": 18, "baseTorque": 12, "rpmLimit": 9500, "boostMax": 0, "tempMaxC": 1080, "reliability": 0.92, "weightKg": 9, "cost": 1400, "baseWear": 0.001 },
+
+  { "id": "ecu-stock", "name": "Ignição Original", "slot": "ecu", "category": "engine", "basePower": 4, "baseTorque": 4, "rpmLimit": 9000, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.98, "weightKg": 1.5, "cost": 300, "baseWear": 0.0002 },
+  { "id": "ecu-sport", "name": "Ignição Esportiva", "slot": "ecu", "category": "engine", "basePower": 8, "baseTorque": 6, "rpmLimit": 9500, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.96, "weightKg": 1.2, "cost": 800, "baseWear": 0.0003 },
+  { "id": "ecu-race", "name": "Ignição de Competição", "slot": "ecu", "category": "engine", "basePower": 12, "baseTorque": 8, "rpmLimit": 10000, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.93, "weightKg": 1.0, "cost": 1600, "baseWear": 0.0004 },
+
+  { "id": "radiator-small", "name": "Radiador Pequeno", "slot": "radiator", "category": "engine", "basePower": 0, "baseTorque": 0, "rpmLimit": 100000, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.95, "weightKg": 6, "cost": 250, "baseWear": 0.0005 },
+  { "id": "radiator-std", "name": "Radiador Padrão", "slot": "radiator", "category": "engine", "basePower": 0, "baseTorque": 0, "rpmLimit": 100000, "boostMax": 0, "tempMaxC": 1300, "reliability": 0.96, "weightKg": 9, "cost": 450, "baseWear": 0.0005 },
+  { "id": "radiator-race", "name": "Radiador de Corrida", "slot": "radiator", "category": "engine", "basePower": -1, "baseTorque": 0, "rpmLimit": 100000, "boostMax": 0, "tempMaxC": 1400, "reliability": 0.97, "weightKg": 12, "cost": 900, "baseWear": 0.0004 },
+
+  { "id": "oil-stock", "name": "Bomba de Óleo Original", "slot": "oilPump", "category": "engine", "basePower": 0, "baseTorque": 0, "rpmLimit": 8000, "boostMax": 0, "tempMaxC": 1250, "reliability": 0.95, "weightKg": 3, "cost": 250, "baseWear": 0.0006 },
+  { "id": "oil-highflow", "name": "Bomba de Óleo de Alto Fluxo", "slot": "oilPump", "category": "engine", "basePower": -1, "baseTorque": 0, "rpmLimit": 9500, "boostMax": 0, "tempMaxC": 1300, "reliability": 0.97, "weightKg": 3.5, "cost": 650, "baseWear": 0.0005 }
+]

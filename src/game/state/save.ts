@@ -1,4 +1,5 @@
 import type { EngineConfig, PartInstance, SeasonState, TeamEconomy } from '@/game/types';
+import { createDefaultEngine } from './engine';
 
 export const SAVE_SCHEMA_VERSION = 1;
 
@@ -60,7 +61,7 @@ export function createDefaultSave(seed: number): SaveGame {
     createdAt: '1970-01-01T00:00:00.000Z',
     team: { teamId: 'player', cash: 500000, sponsorsIncome: 0, salaries: 0, partsCost: 0, prizeMoney: 0 },
     season: { year: 1967, round: 1, calendar: [] },
-    engine: { parts: {}, afr: 12.8, advanceDeg: 28, boostTarget: 0, redlineRpm: 7000 },
+    engine: createDefaultEngine(),
     inventory: [],
   };
 }
