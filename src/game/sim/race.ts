@@ -156,5 +156,3 @@ function pct(v: number): string { return `${(v * 100).toFixed(0)}%`; }
 function r2(n: number): number { return Math.round(n * 100) / 100; }
 function r3(n: number): number { return Math.round(n * 1000) / 1000; }
 function r4(n: number): number { return Math.round(n * 10000) / 10000; }
-
-

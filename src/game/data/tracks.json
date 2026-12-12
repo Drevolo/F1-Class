@@ -1,4 +1,4 @@
-﻿[
+[
   { "id": "jacarepagua", "name": "Jacarepaguá", "country": "Brasil", "laps": 61, "baseTempC": 32, "stress": 0.72 },
   { "id": "estoril", "name": "Estoril", "country": "Portugal", "laps": 67, "baseTempC": 24, "stress": 0.68 },
   { "id": "imola", "name": "San Marino", "country": "Itália", "laps": 60, "baseTempC": 22, "stress": 0.74 },

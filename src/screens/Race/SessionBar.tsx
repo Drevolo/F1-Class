@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Tag } from '@/ui/Tag';
 
 interface SessionBarProps {

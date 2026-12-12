@@ -1,4 +1,4 @@
-﻿[
+[
   { "id": "block-v6t", "name": "Bloco V6 Turbo 1500", "slot": "block", "category": "engine", "basePower": 40, "baseTorque": 45, "rpmLimit": 11500, "boostMax": 0, "tempMaxC": 1180, "reliability": 0.9, "weightKg": 52, "cost": 4200, "baseWear": 0.0012 },
   { "id": "block-l4t", "name": "Bloco L4 Turbo 1500", "slot": "block", "category": "engine", "basePower": 34, "baseTorque": 38, "rpmLimit": 11200, "boostMax": 0, "tempMaxC": 1140, "reliability": 0.87, "weightKg": 46, "cost": 3600, "baseWear": 0.0014 },
   { "id": "block-v8na", "name": "Bloco V8 Aspirado 3000", "slot": "block", "category": "engine", "basePower": 55, "baseTorque": 70, "rpmLimit": 10800, "boostMax": 0, "tempMaxC": 1200, "reliability": 0.96, "weightKg": 68, "cost": 3000, "baseWear": 0.0009 },

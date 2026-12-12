@@ -1,4 +1,4 @@
-﻿export { createRng, randRange, randInt } from './rng';
+export { createRng, randRange, randInt } from './rng';
 export type { Rng } from './rng';
 export { clamp } from './clamp';
 export { computeKnock } from './knock';

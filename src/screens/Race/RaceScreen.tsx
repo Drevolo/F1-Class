@@ -38,7 +38,7 @@ export function RaceScreen() {
     if (!track) return;
     const race = runRace(engine, specs, typedRules, track, seed + track.laps + season.round);
     setResult(race);
-    setMsg(race.failed ? `Falha mecânica na volta ${race.completedLaps}.` : `Bandeirada: P${race.position} em ${formatLap(race.totalTimeSec)}.`);
+    setMsg(race.failed ? `Falha mecânica na volta ${race.completedLaps}: ${race.failureReport?.cause ?? 'causa desconhecida'}` : `Bandeirada: P${race.position} em ${formatLap(race.totalTimeSec)}.`);
   };
   const onApply = () => {
     if (!result) return;

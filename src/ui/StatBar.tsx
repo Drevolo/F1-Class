@@ -1,4 +1,4 @@
-﻿interface StatBarProps {
+interface StatBarProps {
   label: string;
   value: number;
   max?: number;

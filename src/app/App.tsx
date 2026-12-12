@@ -1,4 +1,4 @@
-﻿import { DashboardScreen } from '@/screens/Dashboard/DashboardScreen';
+import { DashboardScreen } from '@/screens/Dashboard/DashboardScreen';
 import { WorkshopScreen } from '@/screens/Workshop/WorkshopScreen';
 import { DynoScreen } from '@/screens/Dyno/DynoScreen';
 import { GarageScreen } from '@/screens/Garage/GarageScreen';

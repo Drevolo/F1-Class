@@ -33,71 +33,63 @@ export function pickFailureMode(ctx: FailureContext): FailureMode {
 
   switch (spec.slot) {
     case 'pistons':
-      if (knockLevel > 0.25 || egtC > 940) return 'piston_melt';
+      if (knockLevel > 0.2 || egtC > spec.tempMaxC * 0.95) return 'piston_melt';
       return 'ring_break';
     case 'head':
       if (rpmOver) return 'valve_float';
       return 'head_gasket';
-    case 'block':
-      return 'head_gasket';
-    case 'turbo':
-      return 'turbo_overspeed';
     case 'crankshaft':
-      if (oilPressureBar < 1.5) return 'bearing_spin';
-      return 'crank_bearing';
-    case 'oilPump':
-      return 'bearing_spin';
+      return oilPressureBar < 1.5 || tempC > spec.tempMaxC ? 'bearing_spin' : 'crank_bearing';
+    case 'turbo':
+      return highBoost || egtC > spec.tempMaxC * 0.95 ? 'turbo_overspeed' : 'ring_break';
     case 'gearbox':
     case 'clutch':
       return 'gearbox_clutch';
-    case 'radiator':
-      return tempC > 120 ? 'head_gasket' : 'piston_melt';
     default:
-      if (highBoost && egtC > 930) return 'piston_melt';
-      return 'crank_bearing';
+      return 'ring_break';
   }
 }
 
-export function dominantFactor(factors: DamageFactors): FailureReport['dominantFactor'] {
+export function buildFailureReport(ctx: FailureContext): FailureReport {
+  const mode = pickFailureMode(ctx);
+  const factors = ctx.factors;
+  const dominant = dominantFactor(factors);
+
+  return {
+    mode,
+    partSpecId: ctx.spec.id,
+    lap: ctx.lap,
+    cause: buildCause(mode, dominant, ctx),
+    dominantFactor: dominant,
+    factors,
+    warnings: ctx.warnings.slice(-6),
+  };
+}
+
+export function dominantFactor(f: DamageFactors): FailureReport['dominantFactor'] {
   const entries: Array<[FailureReport['dominantFactor'], number]> = [
-    ['thermal', factors.thermal],
-    ['mechanical', factors.mechanical],
-    ['knock', factors.knock],
-    ['fatigue', factors.fatigue],
+    ['thermal', f.thermal],
+    ['mechanical', f.mechanical],
+    ['knock', f.knock],
+    ['fatigue', f.fatigue],
   ];
   entries.sort((a, b) => b[1] - a[1]);
   return entries[0][0];
 }
 
-export function buildFailureReport(ctx: FailureContext): FailureReport {
-  const mode = pickFailureMode(ctx);
-  const dominant = dominantFactor(ctx.factors);
-  const cause = formatCause(mode, ctx, dominant);
-  return {
-    mode,
-    partSpecId: ctx.spec.id,
-    lap: ctx.lap,
-    cause,
-    dominantFactor: dominant,
-    factors: { ...ctx.factors },
-    warnings: [...ctx.warnings],
-  };
-}
-
-function formatCause(mode: FailureMode, ctx: FailureContext, dominant: FailureReport['dominantFactor']): string {
+function buildCause(mode: FailureMode, dominant: FailureReport['dominantFactor'], ctx: FailureContext): string {
   const base = MODE_LABELS[mode];
-  const domLabel: Record<FailureReport['dominantFactor'], string> = {
-    thermal: 'carga térmica',
-    mechanical: 'esforço mecânico',
+  const reason = {
+    thermal: 'acúmulo térmico',
+    mechanical: 'sobrecarga mecânica',
     knock: 'detonação',
-    fatigue: 'fadiga',
-  };
-  return (
-    `${base}. Peça: ${ctx.spec.name} (volta ${ctx.lap}). ` +
-    `Fator dominante: ${domLabel[dominant]}. ` +
-    `Leituras: EGT ${ctx.egtC.toFixed(0)}°C, temp. ${ctx.tempC.toFixed(0)}°C, ` +
-    `AFR/boost contexto rpm ${ctx.rpm.toFixed(0)}, knock ${(ctx.knockLevel * 100).toFixed(0)}%, ` +
-    `pressão de óleo ${ctx.oilPressureBar.toFixed(2)} bar. ` +
-    `A falha foi consequência direta das condições de operação, não de sorte.`
-  );
+    fatigue: 'fadiga acumulada',
+  }[dominant];
+
+  const detail = `Peça: ${ctx.spec.name} (slot ${ctx.spec.slot}, lap ${ctx.lap}). `
+    + `RPM ${ctx.rpm.toFixed(0)}/${ctx.redlineRpm.toFixed(0)}, boost ${ctx.boostBar.toFixed(2)} bar, `
+    + `temp. ${ctx.tempC.toFixed(0)}°C, EGT ${ctx.egtC.toFixed(0)}°C, `
+    + `knock ${(ctx.knockLevel * 100).toFixed(0)}%, pressão de óleo ${ctx.oilPressureBar.toFixed(2)} bar.`;
+
+  return `${base}. Causa dominante: ${reason}. ${detail} A falha foi consequência direta das condições de operação, não de sorte.`;
 }

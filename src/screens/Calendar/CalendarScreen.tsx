@@ -1,4 +1,4 @@
-﻿import { ScreenFrame } from '@/ui/ScreenFrame';
+import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';

@@ -6,7 +6,7 @@ import { getTrackById } from '@/game/data/tracks';
 import { constructorStandings, withPlayer } from '@/app/championship';
 import { pad2 } from '@/app/presentation';
 
-const PODIUM_LABELS = ['01  /  LÍDER', '02  /  P2', '03  /  P3'];
+const PODIUM_LABELS = ['01 / LÍDER', '02 / P2', '03 / P3'];
 const PODIUM_CLASSES = ['first', 'second', 'third'];
 
 export function StandingsScreen() {
@@ -70,6 +70,7 @@ export function StandingsScreen() {
                 </div>
               ))}
             </div>
+            <span className="hint">Grid fictício (MVP): os pontos/vitórias do jogador são reais; rivais ainda não simulam corridas.</span>
           </Panel>
 
           <div className="stack tight">
@@ -107,5 +108,3 @@ export function StandingsScreen() {
     </ScreenFrame>
   );
 }
-
-

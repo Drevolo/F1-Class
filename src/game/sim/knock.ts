@@ -1,4 +1,4 @@
-﻿import { clamp } from './clamp';
+import { clamp } from './clamp';
 import type { KnockRules } from './rules';
 import type { Aspiration } from './engineProfile';
 

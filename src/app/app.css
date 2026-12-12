@@ -1,4 +1,4 @@
-﻿/* ---------- App shell (Visual.pen) ---------- */
+/* ---------- App shell (Visual.pen) ---------- */
 .app { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
 
 .topbar {

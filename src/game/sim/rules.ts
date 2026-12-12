@@ -1,4 +1,4 @@
-﻿export interface DamageRules {
+export interface DamageRules {
   wRpm: number;
   wBoost: number;
   wTemp: number;

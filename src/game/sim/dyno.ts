@@ -1,4 +1,4 @@
-﻿import type { DynoCurve, DynoPoint, EngineConfig, PartSpec } from '@/game/types';
+import type { DynoCurve, DynoPoint, EngineConfig, PartSpec } from '@/game/types';
 import { clamp } from './clamp';
 import type { Rules } from './rules';
 import { effectiveBoostAtRpm, getEngineProfile } from './engineProfile';

@@ -1,4 +1,4 @@
-﻿import type { EngineProfile } from '@/game/sim/engineProfile';
+import type { EngineProfile } from '@/game/sim/engineProfile';
 
 interface Props {
   profile: EngineProfile;

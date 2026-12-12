@@ -1,4 +1,4 @@
-﻿import type { Track } from '@/game/types';
+import type { Track } from '@/game/types';
 import raw from './tracks.json';
 
 export type TrackData = Track & { stress: number };

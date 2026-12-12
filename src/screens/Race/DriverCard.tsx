@@ -1,4 +1,4 @@
-﻿import { Tag, type TagTone } from '@/ui/Tag';
+import { Tag, type TagTone } from '@/ui/Tag';
 import type { RaceResult } from '@/game/sim';
 import { formatLap } from '@/app/presentation';
 
@@ -25,7 +25,8 @@ export function DriverCard({
   const best = snaps.reduce((min, snap) => Math.min(min, snap.lapTimeSec), Number.POSITIVE_INFINITY);
   const progress = totalLaps > 0 ? Math.max(0, Math.min(100, (lap / totalLaps) * 100)) : 0;
   const fuel = `${(2 + Math.max(0, totalLaps - lap) * 0.4).toFixed(1)} L`;
-  const sector = last ? formatLap(last.lapTimeSec / 3) : '—';
+  const sector = last ? formatLap(last.lapTimeSec / 3) : '-';
+  const failure = result?.failureReport;
 
   return (
     <section className="race-card">
@@ -38,8 +39,8 @@ export function DriverCard({
       </div>
       <div className="race-card-body">
         <div className="race-telemetry">
-          <div className="tel-cell"><span className="tel-k">ÚLTIMA VOLTA</span><span className="tel-v">{last ? formatLap(last.lapTimeSec) : '—'}</span></div>
-          <div className="tel-cell"><span className="tel-k">MELHOR</span><span className="tel-v gold">{Number.isFinite(best) ? formatLap(best) : '—'}</span></div>
+          <div className="tel-cell"><span className="tel-k">ÚLTIMA VOLTA</span><span className="tel-v">{last ? formatLap(last.lapTimeSec) : '-'}</span></div>
+          <div className="tel-cell"><span className="tel-k">MELHOR</span><span className="tel-v gold">{Number.isFinite(best) ? formatLap(best) : '-'}</span></div>
           <div className="tel-cell"><span className="tel-k">SETOR 2</span><span className="tel-v">{sector}</span></div>
           <div className="tel-cell"><span className="tel-k">COMBUSTÍVEL</span><span className="tel-v green">{fuel}</span></div>
         </div>
@@ -52,6 +53,13 @@ export function DriverCard({
             <span className="lap-progress-fill" style={{ width: `${progress}%` }} />
           </div>
         </div>
+        {failure ? (
+          <div className="note-card">
+            <span className="note-k">RELATÓRIO DE FALHA / VOLTA {failure.lap}</span>
+            <span className="note-v">{failure.cause}</span>
+            <span className="note-sub">Peça: {failure.partSpecId} • Modo: {failure.mode} • Fator dominante: {failure.dominantFactor}</span>
+          </div>
+        ) : null}
         <div className="race-actions">
           <button className="btn btn-primary" type="button" onClick={onRun} disabled={totalLaps === 0}>SIMULAR CORRIDA</button>
           <button className="btn" type="button" onClick={onApply} disabled={!result}>APLICAR DESGASTE</button>

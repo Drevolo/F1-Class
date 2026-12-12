@@ -1,4 +1,4 @@
-﻿export interface Track {
+export interface Track {
   id: string;
   name: string;
   country: string;

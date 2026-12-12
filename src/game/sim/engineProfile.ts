@@ -1,4 +1,4 @@
-﻿import type { EngineConfig, PartSpec } from '@/game/types';
+import type { EngineConfig, PartSpec } from '@/game/types';
 
 export type Aspiration = 'na' | 'turbo';
 export type BlockLayout = 'L4' | 'V6' | 'V8' | 'UNK';

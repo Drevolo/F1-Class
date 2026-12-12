@@ -1,4 +1,4 @@
-﻿import { TRACKS } from '@/game/data/tracks';
+import { TRACKS } from '@/game/data/tracks';
 import type { SeasonCalendarEntry } from '@/game/types';
 
 export function createDefaultCalendar(): SeasonCalendarEntry[] {
