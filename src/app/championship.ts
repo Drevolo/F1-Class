@@ -10,7 +10,7 @@ export interface DriverStanding {
   isPlayer?: boolean;
 }
 
-/** Grid fictício da temporada. O jogador entra com os pontos reais do save. */
+/** Grid fictício da temporada (MVP). O jogador entra com os pontos reais do save; rivais ainda não simulam corridas. */
 export const RIVAL_DRIVERS: DriverStanding[] = [
   { id: 'varga', driver: 'Marek Varga', team: 'Meridian', teamId: 'meridian', points: 41, wins: 2 },
   { id: 'sato', driver: 'Jun Sato', team: 'Orion', teamId: 'orion', points: 36, wins: 1 },
