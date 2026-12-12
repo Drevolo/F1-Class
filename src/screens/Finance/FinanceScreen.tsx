@@ -1,4 +1,4 @@
-﻿import { ScreenFrame } from '@/ui/ScreenFrame';
+import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
@@ -54,7 +54,7 @@ export function FinanceScreen() {
 
         <Panel title="PRÓXIMA ENTRADA" className="finance-mini">
           <span className="finance-mini-label">PRÓXIMA ETAPA</span>
-          <span className="finance-mini-value">{nextTrack ? nextTrack.name : '—'}</span>
+          <span className="finance-mini-value">{nextTrack ? nextTrack.name : '-'}</span>
           <Tag tone="yellow" className="next-gp">PREVISÃO / RODADA {pad2(season.round)}</Tag>
         </Panel>
 

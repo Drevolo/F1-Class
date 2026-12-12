@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Tag } from '@/ui/Tag';
 import { SessionBar } from './SessionBar';
@@ -86,7 +86,7 @@ export function RaceScreen() {
         />
         <span className="hint race-hint">
           {msg || 'Simulação determinística: cada volta consome o motor e pode gerar falha causal.'}
-          {shown ? ` • Volta ${pad2(shown.lap)} • EGT ${shown.egtC.toFixed(0)}°C • Água ${shown.tempC.toFixed(0)}°C • Knock ${(shown.knock * 100).toFixed(0)}%` : ''}
+          {shown ? `  • Volta ${pad2(shown.lap)} • EGT ${shown.egtC.toFixed(0)}°C • Água ${shown.tempC.toFixed(0)}°C • Knock ${(shown.knock * 100).toFixed(0)}%` : ''}
         </span>
       </div>
     </ScreenFrame>
