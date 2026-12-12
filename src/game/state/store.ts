@@ -113,4 +113,3 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
   setScreen: (screen: ScreenId) => set({ screen }),
 }));
-
