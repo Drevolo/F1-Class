@@ -1,61 +1,42 @@
-import { DRIVER_NAME, TEAM_NAME } from './presentation';
-
-export interface DriverStanding {
+export interface RivalDriver {
   id: string;
   driver: string;
   team: string;
-  teamId: string;
   points: number;
   wins: number;
-  isPlayer?: boolean;
 }
 
-/** Grid fictício da temporada (MVP). O jogador entra com os pontos reais do save; rivais ainda não simulam corridas. */
-export const RIVAL_DRIVERS: DriverStanding[] = [
-  { id: 'varga', driver: 'Marek Varga', team: 'Meridian', teamId: 'meridian', points: 41, wins: 2 },
-  { id: 'sato', driver: 'Jun Sato', team: 'Orion', teamId: 'orion', points: 36, wins: 1 },
-  { id: 'ferran', driver: 'Elio Ferran', team: 'Mistral', teamId: 'mistral', points: 30, wins: 1 },
-  { id: 'duarte', driver: 'Rafael Duarte', team: 'Ardent', teamId: 'ardent', points: 24, wins: 0 },
-  { id: 'mercer', driver: 'Clive Mercer', team: 'Vector', teamId: 'vector', points: 19, wins: 0 },
-  { id: 'riedel', driver: 'Tomas Riedel', team: 'Meridian', teamId: 'meridian', points: 12, wins: 0 },
-  { id: 'tanaka', driver: 'Aiko Tanaka', team: 'Orion', teamId: 'orion', points: 9, wins: 0 },
-  { id: 'moretti', driver: 'Luca Moretti', team: 'Mistral', teamId: 'mistral', points: 6, wins: 0 },
-  { id: 'harper', driver: 'Ian Harper', team: 'Vector', teamId: 'vector', points: 3, wins: 0 },
+export interface SponsorContract {
+  name: string;
+  type: string;
+  value: string;
+  tone: 'up' | 'down';
+}
+
+export const RIVAL_DRIVERS: RivalDriver[] = [
+  { id: 'r1', driver: 'H. Berger', team: 'Arden Motorsport', points: 58, wins: 2 },
+  { id: 'r2', driver: 'R. Voss', team: 'Vega Racing', points: 40, wins: 1 },
+  { id: 'r3', driver: 'M. Haller', team: 'Nord GP', points: 31, wins: 0 },
+  { id: 'r4', driver: 'T. Sato', team: 'Kite Engineering', points: 22, wins: 0 },
+  { id: 'r5', driver: 'L. Duarte', team: 'Brava Works', points: 10, wins: 0 },
 ];
 
-export function withPlayer(points: number, wins: number): DriverStanding[] {
+export const SPONSORS: SponsorContract[] = [
+  { name: 'Petrobrás', type: 'Título', value: '$220.000', tone: 'up' },
+  { name: 'Valeo Parts', type: 'Técnico', value: '$85.000', tone: 'up' },
+  { name: 'Banco Atlas', type: 'Financeiro', value: '$60.000', tone: 'up' },
+  { name: 'Telecom Rio', type: 'Mídia', value: '$40.000', tone: 'down' },
+];
+
+export function withPlayer(playerPoints: number, playerWins: number) {
   return [
-    ...RIVAL_DRIVERS,
-    { id: 'player', driver: DRIVER_NAME, team: TEAM_NAME, teamId: 'player', points, wins, isPlayer: true },
+    { id: 'player', driver: 'M. Leitner', team: 'Equipe do Jogador', points: playerPoints, wins: playerWins, isPlayer: true },
+    ...RIVAL_DRIVERS.map((r) => ({ ...r, isPlayer: false })),
   ].sort((a, b) => b.points - a.points || b.wins - a.wins);
 }
 
-export interface ConstructorStanding {
-  team: string;
-  points: number;
-  tone: 'red' | 'brass' | 'navy' | 'gray';
+export function constructorStandings(drivers: ReturnType<typeof withPlayer>) {
+  const map = new Map<string, number>();
+  for (const d of drivers) map.set(d.team, (map.get(d.team) ?? 0) + d.points);
+  return [...map.entries()].map(([team, points]) => ({ team, points })).sort((a, b) => b.points - a.points);
 }
-
-const TEAM_TONE: Record<string, ConstructorStanding['tone']> = {
-  'Halcyon Racing': 'red',
-  Meridian: 'brass',
-  Orion: 'navy',
-  Mistral: 'gray',
-  Ardent: 'gray',
-  Vector: 'gray',
-};
-
-export function constructorStandings(drivers: DriverStanding[]): ConstructorStanding[] {
-  const totals = new Map<string, number>();
-  for (const driver of drivers) totals.set(driver.team, (totals.get(driver.team) ?? 0) + driver.points);
-  return [...totals.entries()]
-    .map(([team, points]) => ({ team, points, tone: TEAM_TONE[team] ?? 'gray' }))
-    .sort((a, b) => b.points - a.points);
-}
-
-export const SPONSORS = [
-  { name: 'PetrolMax', type: 'Título', value: '+$ 150.000', tone: 'up' as const },
-  { name: 'Apex Lubricants', type: 'Técnico', value: '+$ 45.000', tone: 'up' as const },
-  { name: 'Brass Instruments', type: 'Fornecedor', value: '+$ 22.000', tone: 'up' as const },
-  { name: 'Seguro da equipe', type: 'Operacional', value: '-$ 18.000', tone: 'down' as const },
-];

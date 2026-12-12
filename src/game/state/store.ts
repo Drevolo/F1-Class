@@ -5,6 +5,7 @@ import { getPartById } from '@/game/data/parts';
 import { getEngineKitById } from '@/game/data/engineKits';
 import type { PartInstance } from '@/game/types';
 import type { RaceResultRecord } from '@/game/types/season';
+import { RESEARCH_DEFS } from '@/game/data/research';
 
 export type ScreenId =
   | 'dashboard' | 'workshop' | 'dyno' | 'garage' | 'rnd' | 'calendar' | 'race' | 'standings' | 'finance';
@@ -22,6 +23,8 @@ interface GameSlice {
   installInventoryPart: (slot: string, inventoryIndex: number) => void;
   applyEngineKit: (kitId: string) => void;
   recordRaceResult: (result: { trackId: string; position: number; totalTimeSec: number; failed: boolean }) => { ok: boolean; message: string };
+  startResearch: (id: string) => { ok: boolean; message: string };
+  advanceResearch: (id: string) => { ok: boolean; message: string };
 }
 
 interface UiSlice {
@@ -33,6 +36,14 @@ export type AppStore = GameSlice & UiSlice;
 
 const POINTS: Record<number, number> = { 1: 9, 2: 6, 3: 4, 4: 3, 5: 2, 6: 1 };
 const PRIZE: Record<number, number> = { 1: 50000, 2: 35000, 3: 25000, 4: 15000, 5: 10000, 6: 5000 };
+
+function researchDef(id: string) {
+  return RESEARCH_DEFS.find((d) => d.id === id);
+}
+function researchDone(research: SaveGame['research'], id: string): boolean {
+  const p = research[id];
+  return p?.status === 'done' || (p?.progress ?? 0) >= 100;
+}
 
 export const useAppStore = create<AppStore>((set, get) => ({
   save: createDefaultSave(1),
@@ -110,6 +121,46 @@ export const useAppStore = create<AppStore>((set, get) => ({
       },
     }));
     return { ok: true, message: failed ? 'DNF registrado (0 pts).' : `Resultado registrado: P${position} (+${pts} pts, +$${prize}).` };
+  },
+  startResearch: (id: string) => {
+    const def = researchDef(id);
+    if (!def) return { ok: false, message: 'Projeto não encontrado.' };
+    const s = get().save;
+    const cur = s.research[id];
+    if (cur?.status === 'done' || (cur?.progress ?? 0) >= 100) return { ok: false, message: 'Projeto já concluído.' };
+    if (cur?.status === 'active') return { ok: false, message: 'Projeto já está em andamento.' };
+    const active = Object.entries(s.research).find(([, p]) => p.status === 'active' && p.progress < 100);
+    if (active) return { ok: false, message: 'Já existe um projeto ativo. Conclua-o antes.' };
+    if (def.requirement) {
+      const req = RESEARCH_DEFS.find((d) => d.title === def.requirement);
+      if (req && !researchDone(s.research, req.id)) return { ok: false, message: `Requisito pendente: ${def.requirement}.` };
+    }
+    if (s.team.cash < def.cost) return { ok: false, message: 'Saldo insuficiente para iniciar a pesquisa.' };
+    set((state) => ({
+      save: {
+        ...state.save,
+        team: { ...state.save.team, cash: state.save.team.cash - def.cost },
+        research: { ...state.save.research, [id]: { status: 'active', progress: 0 } },
+      },
+    }));
+    return { ok: true, message: `${def.title} iniciada. Investimento debitado.` };
+  },
+  advanceResearch: (id: string) => {
+    const def = researchDef(id);
+    if (!def) return { ok: false, message: 'Projeto não encontrado.' };
+    const s = get().save;
+    const cur = s.research[id];
+    if (!cur || cur.status !== 'active') return { ok: false, message: 'Este projeto não está ativo.' };
+    const step = Math.max(5, Math.round(100 / Math.max(1, def.durationDays)));
+    const next = Math.min(100, cur.progress + step);
+    const done = next >= 100;
+    set((state) => ({
+      save: {
+        ...state.save,
+        research: { ...state.save.research, [id]: { status: done ? 'done' : 'active', progress: next } },
+      },
+    }));
+    return { ok: true, message: done ? `${def.title} concluída!` : `Progresso: ${next}%.` };
   },
   setScreen: (screen: ScreenId) => set({ screen }),
 }));

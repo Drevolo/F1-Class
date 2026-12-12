@@ -103,6 +103,7 @@ export function FinanceScreen() {
               </div>
             ))}
           </div>
+          <span className="hint">Contratos exibidos como referência visual (MVP). Receitas/despesas reais vêm do livro-caixa.</span>
         </Panel>
       </div>
     </ScreenFrame>

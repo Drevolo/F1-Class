@@ -2,7 +2,12 @@ import type { EngineConfig, PartInstance, SeasonState, TeamEconomy } from '@/gam
 import { createDefaultEngine } from './engine';
 import { createDefaultCalendar } from './calendar';
 
-export const SAVE_SCHEMA_VERSION = 3;
+export const SAVE_SCHEMA_VERSION = 4;
+
+export interface ResearchSaveProgress {
+  status: 'active' | 'done';
+  progress: number;
+}
 
 export interface SaveGame {
   schemaVersion: number;
@@ -13,6 +18,7 @@ export interface SaveGame {
   engine: EngineConfig;
   inventory: PartInstance[];
   purchaseCount: number;
+  research: Record<string, ResearchSaveProgress>;
 }
 
 export function serialize(save: SaveGame): string {
@@ -29,10 +35,13 @@ export function migrate(save: unknown): SaveGame {
   const record = save as Record<string, unknown>;
   const version = record.schemaVersion;
   if (version === 1) {
-    return validateSave({ ...record, schemaVersion: SAVE_SCHEMA_VERSION, purchaseCount: 0, season: defaultSeason() });
+    return validateSave({ ...record, schemaVersion: SAVE_SCHEMA_VERSION, purchaseCount: 0, season: defaultSeason(), research: defaultResearch() });
   }
   if (version === 2) {
-    return validateSave({ ...record, schemaVersion: SAVE_SCHEMA_VERSION, season: defaultSeason(record.season as SeasonState | undefined) });
+    return validateSave({ ...record, schemaVersion: SAVE_SCHEMA_VERSION, season: defaultSeason(record.season as SeasonState | undefined), research: defaultResearch() });
+  }
+  if (version === 3) {
+    return validateSave({ ...record, schemaVersion: SAVE_SCHEMA_VERSION, research: defaultResearch() });
   }
   if (version === SAVE_SCHEMA_VERSION) return validateSave(record);
   if (version === undefined) throw new Error('Save inválido: schemaVersion ausente.');
@@ -49,6 +58,14 @@ function defaultSeason(prev?: SeasonState): SeasonState {
   };
 }
 
+export function defaultResearch(): Record<string, ResearchSaveProgress> {
+  return {
+    liga: { status: 'active', progress: 74 },
+    injecao: { status: 'done', progress: 100 },
+    fluxo: { status: 'done', progress: 100 },
+  };
+}
+
 function validateSave(record: Record<string, unknown>): SaveGame {
   if (typeof record.seed !== 'number') throw new Error('Save inválido: seed ausente.');
   if (typeof record.createdAt !== 'string') throw new Error('Save inválido: createdAt ausente.');
@@ -62,6 +79,7 @@ function validateSave(record: Record<string, unknown>): SaveGame {
   if (!Array.isArray(season.standings) || season.standings.length === 0) {
     season.standings = [{ teamId: 'player', name: 'Equipe do Jogador', points: 0, wins: 0 }];
   }
+  const research = sanitizeResearch(record.research);
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     seed: record.seed,
@@ -71,7 +89,22 @@ function validateSave(record: Record<string, unknown>): SaveGame {
     engine: record.engine as EngineConfig,
     inventory: Array.isArray(record.inventory) ? (record.inventory as PartInstance[]) : [],
     purchaseCount: typeof record.purchaseCount === 'number' ? record.purchaseCount : 0,
+    research,
   };
+}
+
+function sanitizeResearch(value: unknown): Record<string, ResearchSaveProgress> {
+  if (!value || typeof value !== 'object') return defaultResearch();
+  const src = value as Record<string, unknown>;
+  const out: Record<string, ResearchSaveProgress> = {};
+  for (const [id, raw] of Object.entries(src)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const r = raw as Record<string, unknown>;
+    const status = r.status === 'done' ? 'done' : r.status === 'active' ? 'active' : null;
+    const progress = typeof r.progress === 'number' ? Math.max(0, Math.min(100, r.progress)) : null;
+    if (status && progress !== null) out[id] = { status, progress: status === 'done' ? 100 : progress };
+  }
+  return Object.keys(out).length > 0 ? out : defaultResearch();
 }
 
 export function createDefaultSave(seed: number): SaveGame {
@@ -84,5 +117,6 @@ export function createDefaultSave(seed: number): SaveGame {
     engine: createDefaultEngine(),
     inventory: [],
     purchaseCount: 0,
+    research: defaultResearch(),
   };
 }
