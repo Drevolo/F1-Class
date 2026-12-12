@@ -42,7 +42,7 @@ export function RndScreen() {
       setMsg(res.message);
       return;
     }
-    if (project.state === 'done') setMsg('Projeto já concluído. Benefício de confiabilidade aplicado ao desenvolvimento.');
+    if (project.state === 'done') setMsg('Projeto já concluído e registrado no programa de desenvolvimento.');
     else setMsg(active ? `Já existe um projeto ativo: ${active.title}.` : 'Requisito pendente.');
   };
 
