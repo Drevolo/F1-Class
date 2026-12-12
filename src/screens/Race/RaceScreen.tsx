@@ -58,9 +58,9 @@ export function RaceScreen() {
   return (
     <ScreenFrame
       eyebrow={`FIM DE SEMANA / GP DE ${trackName.toUpperCase()}`}
-      title="Classificação — Q1"
-      tags={<Tag tone="red">SESSÃO ATIVA</Tag>}
-      footerLeft="F1 CLASS • PIT WALL • CLASSIFICAÇÃO"
+      title="Simulação de corrida"
+      tags={<Tag tone="red">{result ? (result.failed ? 'DNF' : 'BANDEIRADA') : 'PRONTO PARA LARGAR'}</Tag>}
+      footerLeft="F1 CLASS • PIT WALL • CORRIDA"
       footerRight="DIRETOR DE EQUIPE / ONLINE"
     >
       <div className="pitwall">
@@ -68,7 +68,7 @@ export function RaceScreen() {
           trackName={trackName}
           trackTemp={track?.baseTempC ?? 29}
           grip={Math.round((profile.aspiration === 'turbo' ? 1 : 0) * 2)}
-          sessionBest={Number.isFinite(best) ? formatLap(best) : '—'}
+          sessionBest={Number.isFinite(best) ? formatLap(best) : '-'}
         />
         <PitMap lap={laps} totalLaps={Math.max(1, totalLaps)} driver={DRIVER_NAME} />
         <DriverCard
@@ -85,7 +85,7 @@ export function RaceScreen() {
           onRecord={onRecord}
         />
         <span className="hint race-hint">
-          {msg || 'Simulação determinística: cada volta consome o motor e pode gerar falha.'}
+          {msg || 'Simulação determinística: cada volta consome o motor e pode gerar falha causal.'}
           {shown ? ` • Volta ${pad2(shown.lap)} • EGT ${shown.egtC.toFixed(0)}°C • Água ${shown.tempC.toFixed(0)}°C • Knock ${(shown.knock * 100).toFixed(0)}%` : ''}
         </span>
       </div>

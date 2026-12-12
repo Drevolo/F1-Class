@@ -25,25 +25,24 @@ export function CalendarScreen() {
           </div>
           {season.calendar.map((entry) => {
             const track = getTrackById(entry.trackId);
-            const current = entry.round === season.round && !entry.completed;
-            const status = entry.completed ? 'CONCLUÍDA' : current ? 'PRÓXIMA' : 'PENDENTE';
+            const isNext = !entry.completed && entry.round === season.round;
+            const label = entry.completed ? 'CONCLUÍDA' : isNext ? 'PRÓXIMA' : 'AGENDADA';
+            const tone = entry.completed ? 'green' : isNext ? 'red' : 'soft';
             return (
-              <div className={`drow cols-calendar${current ? ' highlight' : ''}`} key={entry.round}>
-                <span className="pos">{pad2(entry.round)}</span>
-                <span className="name">{track ? `GP DE ${track.name.toUpperCase()}` : entry.trackId}</span>
-                <span className="sub">{track?.country ?? '—'}</span>
-                <span className="num">{track?.laps ?? '—'}</span>
-                <span>
-                  <Tag tone={entry.completed ? 'green' : current ? 'yellow' : 'cream'}>{status}</Tag>
-                </span>
-              </div>
+              <button
+                key={entry.round}
+                type="button"
+                className={`dtable-row cols-calendar dtable-row-btn${isNext ? ' active' : ''}`}
+                onClick={() => setScreen(isNext ? 'race' : 'standings')}
+              >
+                <span className="round-no">{pad2(entry.round)}</span>
+                <span className="name">{track?.name ?? entry.trackId}</span>
+                <span className="muted">{track?.country ?? '—'}</span>
+                <span className="muted">{track?.laps ?? 0}</span>
+                <Tag tone={tone}>{label}</Tag>
+              </button>
             );
           })}
-        </div>
-        <div className="actions calendar-actions">
-          <button className="btn btn-primary" type="button" onClick={() => setScreen('race')}>IR PARA CORRIDA</button>
-          <button className="btn" type="button" onClick={() => setScreen('standings')}>VER CLASSIFICAÇÃO</button>
-          <button className="btn btn-cream" type="button" onClick={() => setScreen('dashboard')}>VOLTAR AO PAINEL</button>
         </div>
       </Panel>
     </ScreenFrame>

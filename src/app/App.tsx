@@ -16,6 +16,7 @@ const NAV: Array<{ id: ScreenId; label: string }> = [
   { id: 'dyno', label: 'Dinamômetro' },
   { id: 'garage', label: 'Garagem' },
   { id: 'rnd', label: 'P&D' },
+  { id: 'calendar', label: 'Calendário' },
   { id: 'race', label: 'Corrida' },
   { id: 'standings', label: 'Classificação' },
   { id: 'finance', label: 'Finanças' },

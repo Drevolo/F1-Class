@@ -1,4 +1,4 @@
-import { Tag, type TagTone } from '@/ui/Tag';
+﻿import { Tag, type TagTone } from '@/ui/Tag';
 import type { RaceResult } from '@/game/sim';
 import { formatLap } from '@/app/presentation';
 
@@ -32,38 +32,31 @@ export function DriverCard({
       <div className="race-card-header">
         <div className="driver-race-id">
           <span className="driver-race-name">{driver.toUpperCase()}</span>
-          <span className="driver-race-sub">CARRO 01 / {team.toUpperCase()}</span>
+          <span className="driver-race-meta">{team.toUpperCase()} • HALCYON H1</span>
         </div>
         <Tag tone={statusTone}>{statusLabel}</Tag>
       </div>
-      <div className="race-data-grid">
-        <div className="race-data-group">
-          <span className="race-data-line">MELHOR <b>{Number.isFinite(best) ? formatLap(best) : '—'}</b></span>
-          <span className="race-data-line">ÚLTIMA <b>{last ? formatLap(last.lapTimeSec) : '—'}</b></span>
+      <div className="race-card-body">
+        <div className="race-telemetry">
+          <div className="tel-cell"><span className="tel-k">ÚLTIMA VOLTA</span><span className="tel-v">{last ? formatLap(last.lapTimeSec) : '—'}</span></div>
+          <div className="tel-cell"><span className="tel-k">MELHOR</span><span className="tel-v gold">{Number.isFinite(best) ? formatLap(best) : '—'}</span></div>
+          <div className="tel-cell"><span className="tel-k">SETOR 2</span><span className="tel-v">{sector}</span></div>
+          <div className="tel-cell"><span className="tel-k">COMBUSTÍVEL</span><span className="tel-v green">{fuel}</span></div>
         </div>
-        <div className="race-data-group">
-          <span className="race-data-line">PNEUS QUALI 1</span>
-          <span className="race-data-line muted">VOLTA {lap} / {totalLaps}</span>
+        <div className="lap-progress">
+          <div className="lap-progress-top">
+            <span className="lap-progress-k">PROGRESSO / VOLTA {lap} DE {totalLaps}</span>
+            <span className="lap-progress-v">{Math.round(progress)}%</span>
+          </div>
+          <div className="lap-progress-track">
+            <span className="lap-progress-fill" style={{ width: `${progress}%` }} />
+          </div>
         </div>
-        <div className="race-data-group">
-          <span className="race-data-line muted">COMBUSTÍVEL</span>
-          <span className="race-data-fuel">{fuel}</span>
+        <div className="race-actions">
+          <button className="btn btn-primary" type="button" onClick={onRun} disabled={totalLaps === 0}>SIMULAR CORRIDA</button>
+          <button className="btn" type="button" onClick={onApply} disabled={!result}>APLICAR DESGASTE</button>
+          <button className="btn" type="button" onClick={onRecord} disabled={!canRecord}>REGISTRAR RESULTADO</button>
         </div>
-      </div>
-      <div className="lap-progress" aria-hidden="true">
-        <span style={{ width: `${Math.max(2, progress)}%` }} />
-      </div>
-      <div className="sector-row">
-        <span className="sector">S1 <strong>{sector}</strong></span>
-        <span className="sector">S2 <strong>{sector}</strong></span>
-        <span className="sector">S3 <strong>{sector}</strong></span>
-      </div>
-      <div className="race-actions">
-        <button className="btn btn-primary" type="button" onClick={onRun}>
-          {result ? 'OUTRA VOLTA' : 'SIMULAR CORRIDA'}
-        </button>
-        <button className="btn" type="button" onClick={onRecord} disabled={!canRecord}>REGISTRAR NO CAMPEONATO</button>
-        <button className="btn btn-cream" type="button" onClick={onApply} disabled={!result}>APLICAR DESGASTE</button>
       </div>
     </section>
   );

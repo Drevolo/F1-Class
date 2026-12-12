@@ -1,4 +1,4 @@
-﻿import type { EngineConfig, PartInstance, SeasonState, TeamEconomy } from '@/game/types';
+import type { EngineConfig, PartInstance, SeasonState, TeamEconomy } from '@/game/types';
 import { createDefaultEngine } from './engine';
 import { createDefaultCalendar } from './calendar';
 

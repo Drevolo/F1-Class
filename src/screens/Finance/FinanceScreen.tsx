@@ -23,128 +23,101 @@ export function FinanceScreen() {
   });
   const chartMax = Math.max(1, ...slots.flatMap((slot) => [slot.income, slot.expense]));
   const lastPrize = history[history.length - 1]?.prizeMoney ?? 0;
-  const nextEntry = season.calendar.find((entry) => entry.round === season.round && !entry.completed);
+  const nextEntry = season.calendar.find((entry) => entry.round === season.round);
   const nextTrack = nextEntry ? getTrackById(nextEntry.trackId) : undefined;
-  const budgetTotal = Math.max(income, team.cash);
-  const usedPct = budgetTotal > 0 ? Math.min(100, Math.round((expenses / budgetTotal) * 100)) : 0;
-  const reserve = Math.max(0, Math.round(team.cash * 0.15));
-  const swing = team.cash > 0 ? Math.round((net / team.cash) * 100) : 0;
 
   return (
     <ScreenFrame
       eyebrow="ORÇAMENTO / RECEITAS E DESPESAS"
       title="Finanças da equipe"
       tags={<Tag tone="navy">SALDO / {money(team.cash)}</Tag>}
-      footerLeft={`F1 CLASS • TEMPORADA ${season.year} • LIVRO CAIXA`}
-      footerRight="CONTAS / ATUALIZADAS"
+      footerLeft={`F1 CLASS • TEMPORADA ${season.year} • FINANÇAS`}
+      footerRight="LIVRO CAIXA"
     >
-      <div className="finance-layout">
-        <div className="stack tight">
-          <div className="balance-card">
-            <span className="balance-k">SALDO DISPONÍVEL</span>
-            <span className="balance-v">{money(team.cash)}</span>
-            <div className="balance-net">
-              <strong>{signedMoney(net)}</strong>
-              <span>resultado líquido da temporada</span>
-              {net !== 0 ? <em className={net < 0 ? 'neg' : undefined}>{net > 0 ? '↑' : '↓'} {Math.abs(swing)}%</em> : null}
-            </div>
+      <div className="finance-grid">
+        <Panel title="ORÇAMENTO DA TEMPORADA" className="finance-hero">
+          <div className="finance-total">
+            <span className="finance-total-label">SALDO TOTAL</span>
+            <span className="finance-total-value">{money(team.cash)}</span>
+            <span className={`finance-total-net${net >= 0 ? ' up' : ' down'}`}>
+              <span className="arrow">{net >= 0 ? '▲' : '▼'}</span>
+              {signedMoney(net)} resultado líquido da temporada
+            </span>
           </div>
+        </Panel>
 
-          <div className="finance-metrics">
-            <div className="finance-metric">
-              <span className="finance-k">ENTRADAS / TEMPORADA</span>
-              <span className="finance-v green">+{money(income)}</span>
-              <span className="finance-note">Patrocínio + prêmio</span>
-            </div>
-            <div className="finance-metric">
-              <span className="finance-k">DESPESAS / TEMPORADA</span>
-              <span className="finance-v red">{signedMoney(-expenses)}</span>
-              <span className="finance-note">Peças + folha</span>
-            </div>
-            <div className="finance-metric">
-              <span className="finance-k">PRÊMIO DE CHEGADA</span>
-              <span className="finance-v">+{money(lastPrize)}</span>
-              <span className="finance-note">Bônus por resultado</span>
-            </div>
-          </div>
+        <Panel title="PRÊMIO DE CHEGADA" className="finance-mini">
+          <span className="finance-mini-label">ÚLTIMA CORRIDA</span>
+          <span className="finance-mini-value">{money(lastPrize)}</span>
+          <span className="finance-mini-note">Bônus por resultado</span>
+        </Panel>
 
-          <Panel title="FLUXO DE CAIXA / ÚLTIMOS 6 MESES" right={<Tag tone="soft">{season.year} SEASON</Tag>}>
-            <div className="flow-legend">
-              <Tag tone="green">RECEITAS</Tag>
-              <Tag tone="red">DESPESAS</Tag>
-              <span className="flow-legend-note">valores por mês / $ mil</span>
-            </div>
-            <div className="flow-chart">
-              <div className="flow-grid" aria-hidden="true" />
-              <div className="flow-bars">
-                {slots.map((slot) => (
-                  <div className="flow-month" key={slot.label}>
-                    <div className="flow-bar-pair">
-                      <span className="flow-bar income" style={{ height: `${Math.max(2, (slot.income / chartMax) * 100)}%` }} />
-                      <span className="flow-bar expense" style={{ height: `${Math.max(2, (slot.expense / chartMax) * 100)}%` }} />
-                    </div>
-                    <span className="flow-m">{slot.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Panel>
+        <Panel title="PRÓXIMA ENTRADA" className="finance-mini">
+          <span className="finance-mini-label">PRÓXIMA ETAPA</span>
+          <span className="finance-mini-value">{nextTrack ? nextTrack.name : '—'}</span>
+          <Tag tone="yellow" className="next-gp">PREVISÃO / RODADA {pad2(season.round)}</Tag>
+        </Panel>
 
-          <Panel title="MOVIMENTAÇÕES / TEMPORADA" right={<Tag tone="soft">{season.year} SEASON</Tag>}>
-            <div className="ledger-list">
-              <LedgerRow label="PRÊMIOS DE CORRIDA" value={`+${money(team.prizeMoney)}`} positive />
-              <LedgerRow label="RECEITA DE PATROCÍNIO" value={`+${money(team.sponsorsIncome)}`} positive />
-              <LedgerRow label="PEÇAS E MATERIAIS" value={signedMoney(-team.partsCost)} />
-              <LedgerRow label="SALÁRIOS E EQUIPE" value={signedMoney(-team.salaries)} />
-              <LedgerRow label="RESULTADO LÍQUIDO" value={signedMoney(net)} positive={net >= 0} strong />
-            </div>
-          </Panel>
-        </div>
-
-        <div className="stack tight">
-          <Panel title="PATROCINADORES ATIVOS" right={<Tag tone="soft">{season.year} SEASON</Tag>}>
-            {SPONSORS.map((sponsor) => (
-              <div className="sponsor-row" key={sponsor.name}>
-                <div className="sponsor-copy">
-                  <span className="sponsor-name">{sponsor.name}</span>
-                  <span className="sponsor-meta">{sponsor.role} • {sponsor.status}</span>
+        <Panel title="FLUXO DE CAIXA / ÚLTIMOS 6 MESES" className="finance-bars">
+          <div className="cashflow-chart">
+            {slots.map((slot) => (
+              <div className="cashflow-col" key={slot.label}>
+                <div className="cashflow-bars">
+                  <span className="cashflow-bar income" style={{ height: `${(slot.income / chartMax) * 100}%` }} />
+                  <span className="cashflow-bar expense" style={{ height: `${(slot.expense / chartMax) * 100}%` }} />
                 </div>
-                <span className="sponsor-value">+{money(sponsor.value)}</span>
+                <span className="cashflow-label">{slot.label}</span>
               </div>
             ))}
-            <Tag tone="yellow" className="next-gp">PRÓXIMO PAGAMENTO / APÓS {nextTrack?.name.toUpperCase() ?? 'A ETAPA'}</Tag>
-          </Panel>
+          </div>
+          <div className="chart-legend">
+            <span><i className="dot navy" />Receitas</span>
+            <span><i className="dot red" />Despesas</span>
+            <span className="muted">por etapa / $</span>
+          </div>
+        </Panel>
 
-          <Panel title="ORÇAMENTO DA TEMPORADA" right={<Tag tone="soft">{season.year} SEASON</Tag>}>
-            <div className="budget-block">
-              <div className="budget-labels">
-                <span className="finance-k">ORÇAMENTO TOTAL</span>
-                <span className="budget-total">{money(budgetTotal)}</span>
-              </div>
-              <div className="budget-bar" aria-hidden="true"><span style={{ width: `${usedPct}%` }} /></div>
-              <span className="budget-note">{usedPct}% comprometido • {100 - usedPct}% livre</span>
+        <Panel title="MOVIMENTAÇÕES / TEMPORADA" className="finance-table">
+          <div className="dtable">
+            <div className="dtable-head cols-finance">
+              <span>TIPO</span><span>CATEGORIA</span><span>VALOR</span>
             </div>
-            <span className="finance-k">RESERVA PARA P&D</span>
-            <span className="budget-reserve">{money(reserve)}</span>
-            <Tag tone="cream" className="next-gp">DESPESAS PREVISTAS / {pad2(Math.max(1, season.calendar.length - history.length))} ETAPAS</Tag>
-          </Panel>
+            <Row sign="up" type="PRÊMIOS DE CORRIDA" category="Resultado" value={signedMoney(team.prizeMoney)} />
+            <Row sign="up" type="RECEITA DE PATROCÍNIO" category="Patrocínio" value={signedMoney(team.sponsorsIncome)} />
+            <Row sign="down" type="PEÇAS E MATERIAIS" category="Oficina" value={`-${money(team.partsCost)}`} />
+            <Row sign="down" type="SALÁRIOS E EQUIPE" category="Operações" value={`-${money(team.salaries)}`} />
+            <Row sign={net >= 0 ? 'up' : 'down'} type="RESULTADO LÍQUIDO" category="Temporada" value={signedMoney(net)} />
+          </div>
+        </Panel>
 
-          <Panel title="PRÓXIMA ENTRADA" right={<Tag tone="soft">{season.year} SEASON</Tag>}>
-            <span className="payout-name">{nextTrack ? `Prêmio de ${nextTrack.name}` : 'Temporada encerrada'}</span>
-            <span className="payout-note">+{money(50000)} se a equipe vencer a próxima etapa</span>
-            <Tag tone="yellow" className="next-gp">PREVISÃO / RODADA {pad2(season.round)}</Tag>
-          </Panel>
-        </div>
+        <Panel title="PATROCINADORES" className="finance-sponsors">
+          <div className="dtable">
+            <div className="dtable-head cols-sponsor">
+              <span>EMPRESA</span><span>TIPO</span><span>VALOR</span>
+            </div>
+            {SPONSORS.map((sponsor) => (
+              <div className="dtable-row cols-sponsor" key={sponsor.name}>
+                <span className="name">{sponsor.name}</span>
+                <span className="muted">{sponsor.type}</span>
+                <span className={`money ${sponsor.tone}`}>{sponsor.value}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
       </div>
     </ScreenFrame>
   );
 }
 
-function LedgerRow({ label, value, positive, strong }: { label: string; value: string; positive?: boolean; strong?: boolean }) {
+function Row({ sign, type, category, value }: { sign: 'up' | 'down'; type: string; category: string; value: string }) {
   return (
-    <div className={`expense-row${strong ? ' strong' : ''}`}>
-      <span>{label}</span>
-      <span className={positive ? 'pos' : undefined}>{value}</span>
+    <div className="dtable-row cols-finance">
+      <span className={`finance-type ${sign}`}>
+        <span className="arrow">{sign === 'up' ? '▲' : '▼'}</span>
+        {type}
+      </span>
+      <span className="muted">{category}</span>
+      <span className={`money ${sign}`}>{value}</span>
     </div>
   );
 }

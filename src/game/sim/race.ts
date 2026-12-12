@@ -1,4 +1,4 @@
-﻿import type { EngineConfig, EngineState, PartInstance, PartSpec, FailureReport } from '@/game/types';
+import type { EngineConfig, EngineState, PartInstance, PartSpec, FailureReport } from '@/game/types';
 import { applyWear, type DamageFactors } from './damage';
 import { buildFailureReport, type FailureContext } from './failure';
 import { computeKnock } from './knock';

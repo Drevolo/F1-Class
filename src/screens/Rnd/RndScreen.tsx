@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
@@ -57,7 +57,7 @@ export function RndScreen() {
               className="btn btn-primary btn-block"
               type="button"
               disabled={project.state !== 'active'}
-              onClick={() => setMsg('Engenharia alocada. O projeto avança na próxima rodada.')}
+              onClick={() => setMsg('Sistema de P&D ainda é visual (MVP). Efeitos no motor serão ligados em uma próxima etapa.')}
             >
               {project.state === 'active' ? 'ACELERAR PESQUISA' : project.state === 'done' ? 'PROJETO CONCLUÍDO' : 'REQUISITOS PENDENTES'}
             </button>

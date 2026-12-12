@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+﻿import { useMemo } from 'react';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
@@ -11,7 +11,6 @@ import { getDynoCurve, getEngineProfile } from '@/game/sim';
 import rules from '@/game/data/rules.json';
 import type { Rules } from '@/game/sim/rules';
 import { DRIVER_NAME, TEAM_NAME, money, pad2 } from '@/app/presentation';
-import { withPlayer } from '@/app/championship';
 
 const typedRules = rules as Rules;
 
@@ -28,11 +27,9 @@ export function DashboardScreen() {
   const entry = season.calendar.find((c) => c.round === season.round);
   const track = entry ? getTrackById(entry.trackId) : undefined;
   const trackName = track?.name ?? 'Temporada encerrada';
-  const player = withPlayer(
-    season.standings.find((s) => s.teamId === 'player')?.points ?? 0,
-    season.standings.find((s) => s.teamId === 'player')?.wins ?? 0,
-  );
-  const driverPos = player.findIndex((d) => d.isPlayer) + 1;
+  const player = season.standings.find((s) => s.teamId === 'player');
+  const playerPoints = player?.points ?? 0;
+  const playerWins = player?.wins ?? 0;
   const reliability = specs.length
     ? Math.round((specs.reduce((sum, s) => sum + s.reliability, 0) / specs.length) * 100)
     : 0;
@@ -51,7 +48,7 @@ export function DashboardScreen() {
       <div className="split">
         <div className="stack tight">
           <Panel
-            title={<>PRÓXIMA ETAPA / RONDA {pad2(season.round)}</>}
+            title={<>PRÓXIMA ETAPA / RODADA {pad2(season.round)}</>}
             right={<Tag tone="navy">{season.year} SEASON</Tag>}
           >
             <div className="race-hero">
@@ -60,7 +57,7 @@ export function DashboardScreen() {
                 <span className="hero-date">RODADA {pad2(season.round)} • {season.year}</span>
                 <h2 className="hero-title">GP DE {trackName.toUpperCase()}</h2>
                 <span className="hero-meta">{track ? `${track.country} • ${track.laps} voltas` : 'Calendário encerrado'}</span>
-                <Tag tone="red" className="hero-tag">QUALIFICAÇÃO / 14:00</Tag>
+                <Tag tone="red" className="hero-tag">CORRIDA / 14:00</Tag>
                 <button className="btn btn-primary hero-action" type="button" onClick={() => setScreen('race')}>
                   ABRIR EVENTO
                 </button>
@@ -98,7 +95,7 @@ export function DashboardScreen() {
         <div className="stack">
           <Panel title="RESUMO / EQUIPE" right={<Tag tone="soft">RODADA {pad2(season.round)}</Tag>}>
             <div className="metric-grid two">
-              <Metric label="PONTOS" value={player.find((d) => d.isPlayer)?.points ?? 0} note={`APÓS ${season.history.length} ETAPAS`} noteTone="muted" />
+              <Metric label="PONTOS" value={playerPoints} note={`APÓS ${season.history.length} ETAPAS`} noteTone="muted" />
               <Metric label="SALDO" value={money(team.cash)} note="CAIXA" noteTone="muted" />
               <Metric label="POTÊNCIA" value={`${curve.peakPowerCv.toFixed(0)} cv`} note={profile.label} noteTone="muted" />
               <Metric
@@ -114,7 +111,7 @@ export function DashboardScreen() {
                 <span className="driver-name">{DRIVER_NAME}</span>
                 <span className="driver-meta">{TEAM_NAME} • {profile.layout} {profile.aspiration === 'turbo' ? 'TURBO' : 'ASPIRADO'}</span>
               </div>
-              <Tag tone="yellow">P{driverPos}</Tag>
+              <Tag tone="yellow">{playerWins} VIT</Tag>
             </div>
             <div className="note-card">
               <span className="note-k">CONTRATO DE PATROCÍNIO</span>

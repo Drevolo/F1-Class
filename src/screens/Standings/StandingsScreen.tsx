@@ -1,9 +1,9 @@
-﻿import { ScreenFrame } from '@/ui/ScreenFrame';
+import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
-import { constructorsFrom, withPlayer } from '@/app/championship';
+import { constructorStandings, withPlayer } from '@/app/championship';
 import { pad2 } from '@/app/presentation';
 
 const PODIUM_LABELS = ['01  /  LÍDER', '02  /  P2', '03  /  P3'];
@@ -13,7 +13,7 @@ export function StandingsScreen() {
   const season = useAppStore((s) => s.save.season);
   const playerEntry = season.standings.find((entry) => entry.teamId === 'player');
   const drivers = withPlayer(playerEntry?.points ?? 0, playerEntry?.wins ?? 0);
-  const constructors = constructorsFrom(drivers);
+  const constructors = constructorStandings(drivers);
   const podium = drivers.slice(0, 3);
   const totalPoints = drivers.reduce((sum, driver) => sum + driver.points, 0);
   const nextEntry = season.calendar.find((entry) => entry.round === season.round && !entry.completed);
@@ -75,8 +75,8 @@ export function StandingsScreen() {
           <div className="stack tight">
             <Panel title="CONSTRUTORES" right={<Tag tone="navy">CAMPEONATO</Tag>}>
               <div className="team-list">
-                {constructors.slice(0, 5).map((team, index) => (
-                  <div className="team-row" key={team.teamId}>
+                {constructors.slice(0, 5).map((team: { team: string; points: number }, index: number) => (
+                  <div className="team-row" key={team.team}>
                     <span className={`team-pos${index === 0 ? ' leader' : ''}`}>{index + 1}</span>
                     <span className="team-name">{team.team}</span>
                     <span className="team-pts">{team.points} pts</span>
@@ -107,3 +107,5 @@ export function StandingsScreen() {
     </ScreenFrame>
   );
 }
+
+

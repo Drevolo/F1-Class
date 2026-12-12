@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Tag } from '@/ui/Tag';
 
 interface SessionBarProps {
@@ -14,10 +14,10 @@ export function SessionBar({ trackName, trackTemp, grip, sessionBest }: SessionB
   return (
     <div className="session-bar">
       <div className="session-detail">
-        <Tag tone="red" className="session-q1">Q1 / 04:32</Tag>
+        <Tag tone="red" className="session-q1">CORRIDA</Tag>
         <span className="session-text">PISTA {Math.round(trackTemp)}°C</span>
         <span className="session-text green">GRIP {grip >= 0 ? '+' : ''}{Math.round(grip)}%</span>
-        <span className="session-text gold">SESSION BEST {sessionBest}</span>
+        <span className="session-text gold">MELHOR VOLTA {sessionBest}</span>
       </div>
       <div className="session-actions">
         <button className="session-pause" type="button" title={`Sessão em ${trackName}`}>PAUSAR</button>
