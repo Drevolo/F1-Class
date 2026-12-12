@@ -1,4 +1,4 @@
-﻿import { DRIVER_NAME, TEAM_NAME } from './presentation';
+import { DRIVER_NAME, TEAM_NAME } from './presentation';
 
 export interface DriverStanding {
   id: string;

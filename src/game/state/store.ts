@@ -1,4 +1,4 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { createDefaultSave, deserialize, serialize, type SaveGame } from './save';
 import { createPartInstance, createPurchasedPartInstance } from './engine';
 import { getPartById } from '@/game/data/parts';
