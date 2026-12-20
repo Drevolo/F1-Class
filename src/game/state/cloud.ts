@@ -19,8 +19,19 @@ function db(): SupabaseClient {
   return client;
 }
 
+/** Erros do Supabase são objetos com `message`; evita exibir `[object Object]`. */
+export function cloudMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object') {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string') return message;
+  }
+  if (typeof error === 'string') return error;
+  return 'Erro inesperado. Tente novamente.';
+}
+
 function fail(error: unknown): never {
-  throw new Error(error instanceof Error ? error.message : String(error));
+  throw new Error(cloudMessage(error));
 }
 
 export interface CloudSession {
@@ -71,9 +82,15 @@ export async function cloudPull(): Promise<RemoteStory[]> {
 
 /** Retorna o updated_at gerado pelo servidor, usado como marca de sincronização. */
 export async function cloudPush(storyId: string, raw: string): Promise<string> {
+  const { data: auth, error: authError } = await db().auth.getUser();
+  if (authError) fail(authError);
+  if (!auth.user) fail('Não foi possível identificar a conta.');
   const { data, error } = await db()
     .from('saves')
-    .upsert({ story_id: storyId, raw }, { onConflict: 'user_id,story_id' })
+    .upsert(
+      { user_id: auth.user.id, story_id: storyId, raw },
+      { onConflict: 'user_id,story_id' },
+    )
     .select('updated_at')
     .single();
   if (error) fail(error);

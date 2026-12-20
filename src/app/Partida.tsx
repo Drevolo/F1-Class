@@ -7,7 +7,7 @@ import raceCar from '@/art/car.svg?inline';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useAppStore} from '@/game/state/store';
 import {createDefaultSave,defaultIdentity,deserialize,serialize,type SaveGame,type Identity} from '@/game/state/save';
-import {cloudEnabled,cloudPull,cloudPush,cloudSession,cloudSignIn,cloudSignOut,cloudSignUp} from '@/game/state/cloud';
+import {cloudEnabled,cloudMessage,cloudPull,cloudPush,cloudSession,cloudSignIn,cloudSignOut,cloudSignUp} from '@/game/state/cloud';
 import {hashRaw,planSync,type SyncMark} from '@/game/state/cloudMerge';
 
 const previews=models.map(id=>{
@@ -28,7 +28,7 @@ let pushTimer:ReturnType<typeof setTimeout>|undefined;
 function notify(){listeners.forEach(f=>f())}
 function setCloud(patch:Partial<CloudView>){cloudState={...cloudState,...patch};notify()}
 function saveMarks(){try{localStorage.setItem(cloudMarkKey,JSON.stringify(marks))}catch{}}
-function cloudError(err:unknown){return err instanceof Error?err.message:'Tente novamente.'}
+
 function queueCloudPush(){
  if(!cloudEnabled()||!cloudState.email)return;
  const raw=archive.stories[archive.current];
@@ -43,7 +43,7 @@ async function sendCurrent(){
   const at=await cloudPush(id,raw);
   marks[id]={hash:hashRaw(raw),remoteAt:Date.parse(at)};
   saveMarks();
- }catch(err){setCloud({msg:'Falha ao enviar: '+cloudError(err)})}
+ }catch(err){setCloud({msg:'Falha ao enviar: '+cloudMessage(err)})}
 }
 async function syncFromCloud(){
  const remote=await cloudPull();
@@ -70,7 +70,7 @@ async function restoreCloud(){
   if(!session)return;
   setCloud({email:session.email});
   await syncFromCloud();
- }catch(err){setCloud({msg:'Nuvem indisponível: '+cloudError(err)})}
+ }catch(err){setCloud({msg:'Nuvem indisponível: '+cloudMessage(err)})}
  notify();
 }
 function persist(){
@@ -165,19 +165,19 @@ export function Partida(){
    }
    setCloud({email:session.email});
    await syncFromCloud();
-  }catch(err){setCloud({msg:cloudError(err)})}
+  }catch(err){setCloud({msg:cloudMessage(err)})}
   finally{setCloud({busy:false})}
  }
  async function doSync(){
   if(!cloud.email)return;
   setCloud({busy:true,msg:''});
-  try{await syncFromCloud()}catch(err){setCloud({msg:cloudError(err)})}
+  try{await syncFromCloud()}catch(err){setCloud({msg:cloudMessage(err)})}
   finally{setCloud({busy:false})}
  }
  async function doSignOut(){
   setCloud({busy:true,msg:''});
   try{await cloudSignOut();setCloud({email:'',msg:'Sessão encerrada. Os saves locais foram mantidos.'})}
-  catch(err){setCloud({msg:cloudError(err)})}
+  catch(err){setCloud({msg:cloudMessage(err)})}
   finally{setCloud({busy:false})}
  }
  return <>
