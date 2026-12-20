@@ -24,3 +24,4 @@ Print/*
 !Print/*.png
 *.pen
 !Visual.pen
+!Visual_Pixel.pen
