@@ -27,6 +27,9 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: true
+          # Chave publishable: pública por design; a proteção é o RLS do Supabase.
+          VITE_SUPABASE_URL: https://fkblxevzqsiurbcktuzu.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_KHwxfKRa-s0Y2hLlTw_j_g_rBeNleZ1
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
