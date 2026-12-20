@@ -1,4 +1,9 @@
-import { useMemo, useState } from 'react';
+import {trims,feedback} from '@/game/sim/calibration';
+import {volume,useLevels} from '@/audio/mix';
+import {selected} from '@/game/state/store';
+import {startMotor} from './audio';
+import {useRef} from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
@@ -17,34 +22,69 @@ import type { Rules } from '@/game/sim/rules';
 
 const typedRules = rules as Rules;
 const LAPS = 100;
-const TRIMS = {
-  race: { boostTarget: 2.8, afr: 12.8, advanceDeg: 28, redlineRpm: 11000 },
-  quali: { boostTarget: 4.0, afr: 12.2, advanceDeg: 32, redlineRpm: 12000 },
-} as const;
-
 export function DynoScreen() {
-  const engine = useAppStore((s) => s.save.engine);
+  const engine=useAppStore(selected);
+  const car='engine';
+  const readings=useAppStore(s=>s.save.readings);
+  const audio=useRef<ReturnType<typeof startMotor>>();
+  const level=useLevels(s=>s.motor);
+  const sound=level>0;
+  const previousLevel=useRef(72);
+  function toggle(enable:boolean){if(level)previousLevel.current=level;volume('motor',enable?previousLevel.current:0)}
+  const [audioError,warn]=useState(false);
+  const stop=()=>{audio.current?.stop();audio.current=undefined};
+  useEffect(()=>()=>stop(),[]);
   const seed = useAppStore((s) => s.save.seed);
   const research = useAppStore((s) => s.save.research);
   const applyEnduranceWear = useAppStore((s) => s.applyEnduranceWear);
-  const resetEngineWear = useAppStore((s) => s.resetEngineWear);
-  const setTuning = useAppStore((s) => s.setTuning);
+
+  const tune = useAppStore((s) => s.setTuning);
+  const setTuning = (patch:Parameters<typeof tune>[0]) => {
+    stop();sweep(null);setResult(null); setApplied(false); tune(patch);
+  };
   const [result, setResult] = useState<EnduranceResult | null>(null);
   const [applied, setApplied] = useState(false);
-  const [trim, setTrim] = useState<'race' | 'quali'>('race');
+  const [step, sweep]=useState<number|null>(null);
 
   const specs = useMemo(() => getEffectiveInstalledSpecs(engine, research), [engine, research]);
   const curve = useMemo(() => getDynoCurve(engine, specs, typedRules), [engine, specs]);
   const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
+  const TRIMS=trims(profile,specs);
+  const trim = (['race','quali'] as const).find(key=>Object.entries(TRIMS[key]).every(([k,v])=>engine[k as keyof typeof TRIMS.race]===v));
   const last = result?.snapshots[result.snapshots.length - 1];
-  const boostNow = effectiveBoostAtRpm(engine.boostTarget, profile.boostCap, profile.redlineRpm, profile.redlineRpm, profile.aspiration);
-  const lag = profile.aspiration === 'turbo' ? Math.max(0.1, 0.9 - (boostNow / Math.max(1, profile.boostCap)) * 0.7) : 0;
+  const point=step===null?undefined:curve.points[step];
+  const signature=JSON.stringify([2,engine,specs]);
+  const measured=readings?.[car]===signature;
+  const busy=step!==null;
+  const broken=Object.values(engine.parts).some(p=>p.damage>=1-p.hiddenTolerance);
+  const ready=measured&&!busy;
+  function launch(){
+    if(busy){stop();sweep(null);return}
+    setResult(null);setApplied(false);warn(false);
+    try{audio.current=startMotor(profile)}catch{warn(true)}
+    sweep(0);
+  }
+  useEffect(()=>{
+    if(step===null||!point)return;
+    audio.current?.rev(point.rpm,effectiveBoostAtRpm(engine.boostTarget,profile.boostCap,point.rpm,profile.fullBoostRpm,profile.aspiration));
+    const timer=setTimeout(()=>{
+      if(step+1<curve.points.length)sweep(step+1);
+      else {
+        stop();sweep(null);
+        useAppStore.setState(({save})=>({save:{...save,readings:{...save.readings,[car]:signature}}}));
+      }
+    },120);
+    return ()=>clearTimeout(timer);
+  },[step,curve,point,signature,car]);
+  const rpm=point?.rpm ?? profile.redlineRpm;
+  const boostNow = effectiveBoostAtRpm(engine.boostTarget, profile.boostCap, rpm, profile.fullBoostRpm, profile.aspiration);
+  const best=curve.points.find(p=>p.powerCv===curve.peakPowerCv)!;
   const shortLabel = `${profile.layout} ${profile.aspiration === 'turbo' ? 'TURBO' : 'NA'}`;
 
   const powerPoints = curve.points.map((p) => ({ rpm: p.rpm, value: p.powerCv }));
   const boostPoints = curve.points.map((p) => ({
     rpm: p.rpm,
-    value: effectiveBoostAtRpm(engine.boostTarget, profile.boostCap, p.rpm, profile.redlineRpm, profile.aspiration),
+    value: effectiveBoostAtRpm(engine.boostTarget, profile.boostCap, p.rpm, profile.fullBoostRpm, profile.aspiration),
   }));
 
   const runTest = () => {
@@ -57,15 +97,15 @@ export function DynoScreen() {
     setApplied(true);
   };
   const applyTrim = (next: 'race' | 'quali') => {
-    setTrim(next);
+
     setTuning(TRIMS[next]);
   };
 
   return (
     <ScreenFrame
       eyebrow="AFINAÇÃO / BANCO DE PROVAS"
-      title={`${profile.layout} ${profile.aspiration === 'turbo' ? 'turbo' : 'aspirado'} no dinamômetro`}
-      tags={<Tag tone="red">LEITURA DE BANCADA</Tag>}
+      title="Dinamômetro"
+      tags={<Tag tone="red">{busy?'EM TESTE':measured?'MEDIDO':'AGUARDANDO PASSADA'}</Tag>}
       footerLeft="F1 CLASS • DINAMÔMETRO • TELEMETRIA"
       footerRight="BANCO 03 / PRONTO"
     >
@@ -76,56 +116,60 @@ export function DynoScreen() {
             right={<Tag tone="red">{shortLabel}</Tag>}
           >
             <div className="dyno-display">
-              <div className="dyno-engine-slot">
-                <EngineSchematic
-                  profile={profile}
-                  boostTarget={engine.boostTarget}
-                  afr={engine.afr}
-                  advanceDeg={engine.advanceDeg}
-                  redlineRpm={profile.redlineRpm}
-                  peakPowerCv={curve.peakPowerCv}
-                />
+              <div className={"dyno-engine-slot "+(busy?"hot":"")} style={{backgroundImage:busy?"radial-gradient(#ec571899, transparent 68%)":"none"}}>
+                <div style={{filter:'drop-shadow(0 0 '+(busy?4+rpm/480:0)+'px #ff672b) brightness('+(busy?1+rpm/48000:1)+')',transition:'filter .6s'}}><EngineSchematic profile={profile}/></div>
               </div>
+              {!ready&&!busy?<div className="empty-dyno"><b>{broken?'Motor avariado':'Sem medição'}</b><p>{broken?'Revise o carro na garagem.':'Faça uma passada para liberar a telemetria e as curvas.'}</p></div>:
               <div className="dyno-gauge-group">
-                <DynoGauge title="RPM x1000" value={(profile.redlineRpm / 1000).toFixed(1)} unit="rpm" ratio={0.82} />
-                <DynoGauge title="BOOST" value={boostNow.toFixed(2)} unit="bar" ratio={boostNow / Math.max(1, profile.boostCap)} />
-              </div>
+                <DynoGauge title="RPM x1000" value={(rpm / 1000).toFixed(1)} unit="rpm" ratio={rpm/13000} />
+                <DynoGauge title="BOOST" value={boostNow.toFixed(2)} unit="bar" ratio={boostNow / 5.5} />
+              </div>}
             </div>
-            <div className="dyno-live-strip">
-              <div className="dyno-live"><span className="dyno-live-k">ÁGUA</span><span className="dyno-live-v green">{last ? `${last.tempC.toFixed(0)}°C` : '89°C'}</span></div>
-              <div className="dyno-live"><span className="dyno-live-k">AR DE CARGA</span><span className="dyno-live-v gold">{last ? `${Math.min(120, last.tempC * 0.55 + 45).toFixed(0)}°C` : '93°C'}</span></div>
-              <div className="dyno-live"><span className="dyno-live-k">POTÊNCIA</span><span className="dyno-live-v cream">{curve.peakPowerCv.toFixed(0)} CV</span></div>
-            </div>
+            {(ready||busy)&&<div className="dyno-live-strip">
+              <div className="dyno-live"><span className="dyno-live-k">BLOCO • TESTE</span><span className="dyno-live-v green">{last ? `${last.tempC.toFixed(0)}°C` : '—'}</span></div>
+              <div className="dyno-live"><span className="dyno-live-k">EGT • TESTE</span><span className="dyno-live-v gold">{last ? `${last.egtC.toFixed(0)}°C` : '—'}</span></div>
+              <div className="dyno-live"><span className="dyno-live-k">POTÊNCIA</span><span className="dyno-live-v cream">{(point?.powerCv??curve.peakPowerCv).toFixed(0)} CV</span></div>
+            </div>}
           </Panel>
 
-          <div className="chart-grid">
+          {ready&&<div className="chart-grid">
             <Panel title="POTÊNCIA (cv) × RPM" right={<Tag tone="red">{shortLabel}</Tag>} bodyClassName="chart-body">
               <div className="plot-area"><DynoChart points={powerPoints} color="#D83A30" label="Potência por RPM" unit="cv" /></div>
             </Panel>
-            <Panel title="BOOST (bar) NO SWEEP" right={<Tag tone="red">{shortLabel}</Tag>} bodyClassName="chart-body">
-              <div className="plot-area"><DynoChart points={boostPoints} color="#536EAB" label="Boost por RPM" unit="bar" /></div>
+            <Panel title={profile.aspiration==='turbo'?'PRESSÃO (bar) × RPM':'TORQUE (Nm) × RPM'} right={<Tag tone="red">{shortLabel}</Tag>} bodyClassName="chart-body">
+              <div className="plot-area"><DynoChart points={profile.aspiration==='turbo'?boostPoints:curve.points.map(p=>({rpm:p.rpm,value:p.torqueNm}))} color="#536EAB" label={profile.aspiration==='turbo'?'Pressão':'Torque'} unit={profile.aspiration==='turbo'?'bar':'Nm'} /></div>
             </Panel>
-          </div>
+          </div>}
         </div>
 
         <div className="stack">
-          <Panel title="ACERTO DE PISTA" right={<Tag tone="red">{shortLabel}</Tag>}>
+          <Panel title="ACERTO / MOTOR" right={<Tag tone="red">{shortLabel}</Tag>}>
+            <button className="btn btn-primary btn-block" disabled={broken} onClick={launch}>{busy?'Interromper passada':'Fazer passada de potência'}</button>
+            <button className="chip" disabled={busy} aria-pressed={sound} onClick={()=>toggle(!sound)}>Som do motor • {sound?'ligado':'desligado'}</button>
+            {audioError&&<p>Áudio indisponível neste navegador.</p>}
+            {busy&&<progress value={step+1} max={curve.points.length}/>}
+            <fieldset disabled={busy} className="tuning">
             <div className="trim-switch">
-              <button type="button" className={`trim-opt${trim === 'race' ? ' active' : ''}`} onClick={() => applyTrim('race')}>RACE TRIM</button>
-              <button type="button" className={`trim-opt${trim === 'quali' ? ' active' : ''}`} onClick={() => applyTrim('quali')}>QUALI TRIM</button>
+              <button type="button" className={`trim-opt${trim === 'race' ? ' active' : ''}`} onClick={() => applyTrim('race')}>Corrida</button>
+              <button type="button" className={`trim-opt${trim === 'quali' ? ' active' : ''}`} onClick={() => applyTrim('quali')}>Classificação</button>
             </div>
-            <Slider label="Boost alvo" value={engine.boostTarget} min={0} max={5.5} step={0.1} unit="bar" onChange={(v) => setTuning({ boostTarget: v })} />
+            {profile.aspiration==='turbo'?<Slider label="Boost alvo" value={Math.min(engine.boostTarget,profile.boostCap)} min={0} max={profile.boostCap} step={0.1} unit="bar" onChange={(v) => setTuning({ boostTarget: v })} />:<b>V8 aspirado • sem turbo</b>}
             <Slider label="Mistura AFR" value={engine.afr} min={11} max={14.5} step={0.1} onChange={(v) => setTuning({ afr: v })} />
-            <div className="perf-summary">
+            <Slider label="Avanço" value={engine.advanceDeg} min={14} max={40} step={1} unit="°" onChange={v=>setTuning({advanceDeg:v})}/>
+            <Slider label="Corte de giro" value={profile.redlineRpm} min={7000} max={profile.hardwareRpm} step={100} unit="rpm" onChange={v=>setTuning({redlineRpm:v})}/>
+            <small>{profile.cylinders} cilindros • {profile.displacementL*1000/profile.cylinders} cm³ por cilindro • Limite de {profile.hardwareRpm} rpm ({specs.find(s=>s.rpmLimit===profile.hardwareRpm)?.name??'motor'})</small>
+            </fieldset>
+            {ready&&<p className="cal-note">{feedback(engine,profile,specs)}</p>}
+            {ready&&<div className="perf-summary">
               <div className="perf-cell"><span className="perf-k">POTÊNCIA</span><span className="perf-v gold">{curve.peakPowerCv.toFixed(0)}</span><span className="perf-u">CV</span></div>
               <div className="perf-cell"><span className="perf-k">TORQUE</span><span className="perf-v gold">{curve.peakTorqueNm.toFixed(0)}</span><span className="perf-u">NM</span></div>
-              <div className="perf-cell"><span className="perf-k">LAG</span><span className="perf-v gold">{lag.toFixed(2)}</span><span className="perf-u">S</span></div>
-            </div>
-            <button className="btn btn-primary btn-block" type="button" onClick={runTest}>RODAR TESTE DE RESISTÊNCIA</button>
-            <span className="hint">Simulação determinística • {LAPS} voltas • desgaste aplicado somente ao confirmar.</span>
+              <div className="perf-cell"><span className="perf-k">PICO</span><span className="perf-v gold">{best.rpm}</span><span className="perf-u">RPM</span></div>
+            </div>}
+            <button className="btn btn-primary btn-block" disabled={!ready||broken} type="button" onClick={runTest}>RODAR TESTE DE RESISTÊNCIA</button>
+            <span className="hint">Simulação determinística • {LAPS} voltas • confirmar aplica o desgaste aos dois carros.</span>
           </Panel>
 
-          <DynoResult result={result} applied={applied} onApply={applyWear} onReset={() => { resetEngineWear(); setApplied(false); }} />
+          {result&&<DynoResult result={result} applied={applied} onApply={applyWear} onReset={() => { useAppStore.getState().setScreen('garage'); }} />}
         </div>
       </div>
     </ScreenFrame>

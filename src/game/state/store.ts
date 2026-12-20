@@ -1,11 +1,13 @@
+import {adapt,compatibility} from './engine';
+import {settle} from '../sim/teamRace';
+import {raceDay,tick,reason,project,lock} from '../data/development';
+import type {Session} from '../sim/race';
+import {contracts,servicePrice} from '../sim/economy';
 import { create } from 'zustand';
 import { createDefaultSave, deserialize, serialize, type SaveGame } from './save';
-import { createPartInstance, createPurchasedPartInstance } from './engine';
+import { createPurchasedPartInstance } from './engine';
 import { getPartById } from '@/game/data/parts';
-import { getEngineKitById } from '@/game/data/engineKits';
 import type { PartInstance } from '@/game/types';
-import type { RaceResultRecord } from '@/game/types/season';
-import { RESEARCH_DEFS } from '@/game/data/research';
 
 export type ScreenId =
   | 'dashboard' | 'workshop' | 'dyno' | 'garage' | 'rnd' | 'calendar' | 'race' | 'standings' | 'finance';
@@ -15,58 +17,71 @@ interface GameSlice {
   newGame: (seed: number) => void;
   load: (raw: string) => void;
   exportSave: () => string;
-  setEnginePart: (slot: string, specId: string) => void;
+  setSession: (session: Session | undefined) => void;
+  signSponsor: (name: string) => void;
+  nextSeason: () => void;
   setTuning: (patch: Partial<Pick<SaveGame['engine'], 'afr' | 'advanceDeg' | 'boostTarget' | 'redlineRpm'>>) => void;
   applyEnduranceWear: (finalParts: Record<string, PartInstance>) => void;
-  resetEngineWear: () => void;
+  resetEngineWear: (target?:'engine'|'secondEngine') => boolean;
   buyPart: (specId: string) => { ok: boolean; message: string };
   installInventoryPart: (slot: string, inventoryIndex: number) => void;
-  applyEngineKit: (kitId: string) => void;
-  recordRaceResult: (result: { trackId: string; position: number; totalTimeSec: number; failed: boolean }) => { ok: boolean; message: string };
+  advanceDays:(days:number)=>void;
+  car:'engine'|'secondEngine';
+  recordRaceResult: () => { ok: boolean; message: string };
   startResearch: (id: string) => { ok: boolean; message: string };
-  advanceResearch: (id: string) => { ok: boolean; message: string };
 }
 
 interface UiSlice {
+  revision:number;
   screen: ScreenId;
   setScreen: (screen: ScreenId) => void;
 }
 
 export type AppStore = GameSlice & UiSlice;
 
-const POINTS: Record<number, number> = { 1: 9, 2: 6, 3: 4, 4: 3, 5: 2, 6: 1 };
-const PRIZE: Record<number, number> = { 1: 50000, 2: 35000, 3: 25000, 4: 15000, 5: 10000, 6: 5000 };
-
-function researchDef(id: string) {
-  return RESEARCH_DEFS.find((d) => d.id === id);
-}
-function researchDone(research: SaveGame['research'], id: string): boolean {
-  const p = research[id];
-  return p?.status === 'done' || (p?.progress ?? 0) >= 100;
-}
-
+export const selected=(s:AppStore)=>s.save.engine;
 export const useAppStore = create<AppStore>((set, get) => ({
   save: createDefaultSave(1),
-  screen: 'dashboard',
-  newGame: (seed: number) => set({ save: createDefaultSave(seed) }),
-  load: (raw: string) => set({ save: deserialize(raw) }),
+  car:'engine',revision:0, screen: 'dashboard',
+  newGame: (seed: number) => set({ save: createDefaultSave(seed),screen:'dashboard',car:'engine',revision:get().revision+1 }),
+  load: (raw: string) => {
+    const save = deserialize(raw);
+    set({save, screen:save.session?'race':'dashboard', car:'engine',revision:get().revision+1});
+  },
   exportSave: () => serialize(get().save),
-  setEnginePart: (slot, specId) =>
-    set((s) => ({
-      save: { ...s.save, engine: { ...s.save.engine, parts: { ...s.save.engine.parts, [slot]: createPartInstance(specId) } } },
-    })),
-  setTuning: (patch) => set((s) => ({ save: { ...s.save, engine: { ...s.save.engine, ...patch } } })),
-  applyEnduranceWear: (finalParts) => set((s) => ({ save: { ...s.save, engine: { ...s.save.engine, parts: { ...finalParts } } } })),
-  resetEngineWear: () =>
-    set((s) => {
-      const parts: Record<string, PartInstance> = {};
-      for (const [slot, part] of Object.entries(s.save.engine.parts)) parts[slot] = { ...part, damage: 0, totalLaps: 0 };
-      return { save: { ...s.save, engine: { ...s.save.engine, parts } } };
-    }),
+  setSession: session => set(s => ({save: {...s.save, session}})),
+  signSponsor: name => set(({save}) => !save.session && contracts.some(c => c.name === name)
+    ? {save: {...save, team: {...save.team, sponsor: name}}} : {}),
+  nextSeason: () => set(({save}) => {
+    if (save.season.round <= save.season.calendar.length || save.team.cash < 0) return {};
+    const fresh = createDefaultSave(save.seed + 1);
+    return {screen:'dashboard',save:{...save, day:1, seed: fresh.seed, season:{...fresh.season,year: save.season.year+1},
+      team:{...fresh.team,cash:save.team.cash}}};
+  }),
+  setTuning: (patch) => set((s) => ({ save: { ...s.save, engine:{...s.save.engine,...patch,boostTarget:s.save.engine.parts.block.specId==='block-v8na'?0:patch.boostTarget??s.save.engine.boostTarget},secondEngine:{...s.save.secondEngine,...patch,boostTarget:s.save.engine.parts.block.specId==='block-v8na'?0:patch.boostTarget??s.save.engine.boostTarget} } })),
+  applyEnduranceWear: (finalParts) => set(({save})=>{
+    const second={...save.secondEngine.parts};
+    for(const [slot,p] of Object.entries(finalParts)){
+      const base=save.engine.parts[slot],other=second[slot];
+      second[slot]={...other,damage:Math.min(1.5,other.damage+Math.max(0,p.damage-base.damage)),
+        totalLaps:other.totalLaps+Math.max(0,p.totalLaps-base.totalLaps)};
+    }
+    return {save:{...save,engine:{...save.engine,parts:{...finalParts}},secondEngine:{...save.secondEngine,parts:second}}};
+  }),
+  resetEngineWear: target => {
+    const {save} = get(); const car=target??get().car;
+    const cost = servicePrice(save[car]);
+    if (cost > save.team.cash) return false;
+    const parts = Object.fromEntries(Object.entries(save[car].parts).map(([k,p])=>[k,{...p,damage:0,totalLaps:0}]));
+    set({save:{...save,[car]:{...save[car],parts},team:{...save.team,cash:save.team.cash-cost,partsCost:save.team.partsCost+cost}}});
+    return true;
+  },
   buyPart: (specId: string) => {
     const spec = getPartById(specId);
     if (!spec) return { ok: false, message: 'Peça não encontrada.' };
     const s = get().save;
+    const error=compatibility(specId,s.engine.parts.block.specId)||lock(spec,s.research,s.team.cash);
+    if(error)return {ok:false,message:error};
     if (s.team.cash < spec.cost) return { ok: false, message: 'Saldo insuficiente.' };
     const idx = s.purchaseCount;
     const instance = createPurchasedPartInstance(specId, s.seed, idx);
@@ -84,83 +99,39 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((state) => {
       const inv = [...state.save.inventory];
       const part = inv[inventoryIndex];
-      if (!part) return state;
-      const current = state.save.engine.parts[slot];
-      inv.splice(inventoryIndex, 1);
-      if (current) inv.push(current);
-      return { save: { ...state.save, inventory: inv, engine: { ...state.save.engine, parts: { ...state.save.engine.parts, [slot]: part } } } };
+      if (!part || getPartById(part.specId)?.slot !== slot) return state;
+      const {engine,secondEngine}=state.save;
+      if(compatibility(part.specId,engine.parts.block.specId)||part.damage>=1-part.hiddenTolerance)return state;
+      inv.splice(inventoryIndex,1);
+      inv.push(engine.parts[slot]);
+      function install(e:typeof engine){
+        const config=slot==='block'&&part.specId!==e.parts.block.specId?adapt(e,part.specId):e;
+        return {...config,parts:{...config.parts,[slot]:{...part}}};
+      }
+      const first=install(engine);
+      for(const [k,p] of Object.entries(engine.parts))if(k!==slot&&first.parts[k]!==p)inv.push(p);
+      return {save:{...state.save,inventory:inv,engine:first,secondEngine:install(secondEngine)}};
     }),
-  applyEngineKit: (kitId: string) =>
-    set((state) => {
-      const kit = getEngineKitById(kitId);
-      if (!kit) return state;
-      const parts: Record<string, PartInstance> = {};
-      for (const [slot, inst] of Object.entries(kit.config.parts)) parts[slot] = { ...inst };
-      return { save: { ...state.save, engine: { parts, afr: kit.config.afr, advanceDeg: kit.config.advanceDeg, boostTarget: kit.config.boostTarget, redlineRpm: kit.config.redlineRpm } } };
-    }),
-  recordRaceResult: ({ trackId, position, totalTimeSec, failed }) => {
-    const s = get().save;
-    const entry = s.season.calendar.find((c) => c.round === s.season.round && c.trackId === trackId);
-    if (!entry) return { ok: false, message: 'Etapa atual não encontrada.' };
-    if (entry.completed) return { ok: false, message: 'Etapa já registrada.' };
-    const pts = failed ? 0 : (POINTS[position] ?? 0);
-    const prize = failed ? 0 : (PRIZE[position] ?? 0);
-    const record: RaceResultRecord = { round: entry.round, trackId, position: failed ? 0 : position, points: pts, prizeMoney: prize, totalTimeSec, failed };
-    const calendar = s.season.calendar.map((c) => (c.round === entry.round ? { ...c, completed: true } : c));
-    const standings = s.season.standings.map((st) =>
-      st.teamId === s.team.teamId
-        ? { ...st, points: st.points + pts, wins: st.wins + (!failed && position === 1 ? 1 : 0) }
-        : st,
-    );
-    const nextRound = Math.min(s.season.round + 1, calendar.length + 1);
-    set((state) => ({
-      save: {
-        ...state.save,
-        team: { ...state.save.team, cash: state.save.team.cash + prize, prizeMoney: state.save.team.prizeMoney + prize },
-        season: { ...state.save.season, calendar, history: [...state.save.season.history, record], standings, round: nextRound },
-      },
-    }));
-    return { ok: true, message: failed ? 'DNF registrado (0 pts).' : `Resultado registrado: P${position} (+${pts} pts, +$${prize}).` };
+  recordRaceResult: () => {
+    const save=settle(get().save);
+    if(!save)return {ok:false,message:'Resultado indisponível.'};
+    set({save});
+    return {ok:true,message:'Resultado registrado.'};
   },
-  startResearch: (id: string) => {
-    const def = researchDef(id);
-    if (!def) return { ok: false, message: 'Projeto não encontrado.' };
-    const s = get().save;
-    const cur = s.research[id];
-    if (cur?.status === 'done' || (cur?.progress ?? 0) >= 100) return { ok: false, message: 'Projeto já concluído.' };
-    if (cur?.status === 'active') return { ok: false, message: 'Projeto já está em andamento.' };
-    const active = Object.entries(s.research).find(([, p]) => p.status === 'active' && p.progress < 100);
-    if (active) return { ok: false, message: 'Já existe um projeto ativo. Conclua-o antes.' };
-    if (def.requirement) {
-      const req = RESEARCH_DEFS.find((d) => d.title === def.requirement);
-      if (req && !researchDone(s.research, req.id)) return { ok: false, message: `Requisito pendente: ${def.requirement}.` };
-    }
-    if (s.team.cash < def.cost) return { ok: false, message: 'Saldo insuficiente para iniciar a pesquisa.' };
-    set((state) => ({
-      save: {
-        ...state.save,
-        team: { ...state.save.team, cash: state.save.team.cash - def.cost },
-        research: { ...state.save.research, [id]: { status: 'active', progress: 0 } },
-      },
-    }));
-    return { ok: true, message: `${def.title} iniciada. Investimento debitado.` };
+  advanceDays: days=>set(({save})=>{
+    if(save.session||save.season.round>save.season.calendar.length||!Number.isInteger(days)||days<1)return {};
+    const delta=Math.min(days,raceDay(save.season.round)-save.day);
+    if(delta<=0)return {};
+    return {save:{...save,day:save.day+delta,research:tick(save.research,delta)}};
+  }),
+  startResearch:id=>{
+    const def=project(id), {save}=get();
+    if(!def||save.research[id]||save.session)return {ok:false,message:'Projeto indisponível.'};
+    const err=reason(def,save.research,save.team.cash);
+    if(err)return {ok:false,message:err};
+    const team={...save.team,cash:save.team.cash-def.cost,researchCost:(save.team.researchCost??0)+def.cost};
+    set({save:{...save,team,research:{...save.research,[id]:{status:'active',progress:0}}}});
+    return {ok:true,message:def.title+' iniciada.'};
   },
-  advanceResearch: (id: string) => {
-    const def = researchDef(id);
-    if (!def) return { ok: false, message: 'Projeto não encontrado.' };
-    const s = get().save;
-    const cur = s.research[id];
-    if (!cur || cur.status !== 'active') return { ok: false, message: 'Este projeto não está ativo.' };
-    const step = Math.max(5, Math.round(100 / Math.max(1, def.durationDays)));
-    const next = Math.min(100, cur.progress + step);
-    const done = next >= 100;
-    set((state) => ({
-      save: {
-        ...state.save,
-        research: { ...state.save.research, [id]: { status: done ? 'done' : 'active', progress: next } },
-      },
-    }));
-    return { ok: true, message: done ? `${def.title} concluída! Efeito aplicado ao motor.` : `Progresso: ${next}%.` };
-  },
-  setScreen: (screen: ScreenId) => set({ screen }),
+  setScreen: (screen: ScreenId) => set({screen:get().save.session?'race':screen}),
 }));

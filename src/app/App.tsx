@@ -1,3 +1,7 @@
+import {PixelIcon} from './PixelIcon';
+import {Controls} from '@/audio/Controls';
+import {Team} from './Team';
+import {Partida} from './Partida';
 import { DashboardScreen } from '@/screens/Dashboard/DashboardScreen';
 import { WorkshopScreen } from '@/screens/Workshop/WorkshopScreen';
 import { DynoScreen } from '@/screens/Dyno/DynoScreen';
@@ -18,11 +22,14 @@ const NAV: Array<{ id: ScreenId; label: string }> = [
   { id: 'rnd', label: 'P&D' },
   { id: 'calendar', label: 'Calendário' },
   { id: 'race', label: 'Corrida' },
-  { id: 'standings', label: 'Classificação' },
+  { id: 'standings', label: 'Campeonato' },
   { id: 'finance', label: 'Finanças' },
 ];
 
 export function App() {
+  const locked = useAppStore(s=>!!s.save.session);
+  const car=useAppStore(s=>s.car);
+  const revision = useAppStore(s=>s.revision);
   const screen = useAppStore((s) => s.screen);
   const setScreen = useAppStore((s) => s.setScreen);
   const cash = useAppStore((s) => s.save.team.cash);
@@ -41,9 +48,10 @@ export function App() {
           <span className="brand-era">Era de Ouro</span>
         </div>
         <div className="topbar-status">
-          <button className="topbar-season" type="button" onClick={() => setScreen('calendar')} title="Abrir calendário">
+          <button disabled={locked} className="topbar-season" type="button" onClick={() => setScreen('calendar')} title="Abrir calendário">
             Temporada {season.year} / {gp}
           </button>
+          <Controls/><Partida/>
           <span className="topbar-cash">Saldo $ {cash.toLocaleString('pt-BR')}</span>
         </div>
       </header>
@@ -54,17 +62,19 @@ export function App() {
           {NAV.map((item) => (
             <button
               key={item.id}
+              disabled={locked && item.id!=='race'}
+              title={locked?'Registre o resultado antes de sair da corrida.':item.label}
               type="button"
               className={`nav-item${screen === item.id ? ' active' : ''}`}
               aria-current={screen === item.id ? 'page' : undefined}
               onClick={() => setScreen(item.id)}
             >
-              {item.label}
+              <PixelIcon name={item.id}/>{item.label}
             </button>
           ))}
         </nav>
 
-        <main className="main">
+        <Team/><main className="main" key={revision+car}>
           {screen === 'dashboard' && <DashboardScreen />}
           {screen === 'workshop' && <WorkshopScreen />}
           {screen === 'dyno' && <DynoScreen />}

@@ -1,94 +1,55 @@
-import { useMemo } from 'react';
-import { ScreenFrame } from '@/ui/ScreenFrame';
-import { Panel } from '@/ui/Panel';
-import { Tag } from '@/ui/Tag';
-import { Metric } from '@/ui/Metric';
-import { CarTopView } from './CarTopView';
-import { useAppStore } from '@/game/state/store';
-import { getInstalledSpecs } from '@/game/state/engine';
-import { PARTS } from '@/game/data/parts';
-import { DEFAULT_ENGINE_SLOTS } from '@/game/state/engine';
-import { getTrackById } from '@/game/data/tracks';
-import { getEngineProfile } from '@/game/sim';
-import { DRIVER_NAME, TEAM_NAME, pad2 } from '@/app/presentation';
+import {useState,useRef} from 'react';
+import {useAppStore} from '@/game/state/store';
+import {benefits,contract,styles,type Driver} from '@/game/state/drivers';
+import {servicePrice} from '@/game/sim/economy';
+import {getEngineProfile} from '@/game/sim';
+import {getInstalledSpecs,wear} from '@/game/state/engine';
+import {money} from '@/app/presentation';
+import {CarTopView} from './CarTopView';
 
-export function GarageScreen() {
-  const engine = useAppStore((s) => s.save.engine);
-  const season = useAppStore((s) => s.save.season);
-  const inventory = useAppStore((s) => s.save.inventory);
-
-  const specs = useMemo(() => getInstalledSpecs(engine), [engine]);
-  const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
-  const entry = season.calendar.find((c) => c.round === season.round);
-  const track = entry ? getTrackById(entry.trackId) : undefined;
-  const stress = track?.stress ?? 0.75;
-  const weight = Math.round(508 + specs.reduce((sum, s) => sum + s.weightKg, 0));
-  const aero = Math.round(60 + (1 - stress) * 34);
-  const grip = Math.round(68 + stress * 18);
-  const aspiration = profile.aspiration === 'turbo' ? 'TURBO' : 'ASPIRADO';
-
-  return (
-    <ScreenFrame
-      eyebrow="CARROS / MONTAGEM E ESTADO"
-      title="Garagem de corrida"
-      tags={<Tag tone="green">CARRO DISPONÍVEL</Tag>}
-      footerLeft={`F1 CLASS • GARAGEM • TEMPORADA ${season.year}`}
-      footerRight={`${pad2(inventory.length)} PEÇAS EM ESTOQUE`}
-    >
-      <div className="split wide-side">
-        <Panel
-          title={<>HALCYON 01 / {profile.layout} {aspiration}</>}
-          right={<Tag tone="navy">{season.year} SEASON</Tag>}
-        >
-          <div className="car-stage"><CarTopView number="01" /></div>
-          <div className="car-strip">
-            <span>{TEAM_NAME} / {DRIVER_NAME}</span>
-            <Tag tone="green">PRONTO PARA A PISTA</Tag>
-          </div>
-          <div className="metric-grid three">
-            <Metric label="PESO" value={`${weight} kg`} note="COM PILOTO" noteTone="muted" />
-            <Metric label="AERODINÂMICA" value={`${aero} / 100`} note={`PACOTE ${track?.name?.toUpperCase() ?? 'BASE'}`} />
-            <Metric label="ADERÊNCIA" value={`${grip} / 100`} note="PNEUS DE CORRIDA" />
-          </div>
-        </Panel>
-
-        <div className="stack">
-          <Panel title="CONFIGURAÇÃO / CARRO 01" right={<Tag tone="navy">{season.year} SEASON</Tag>}>
-            <div className="panel-scroll installed-list">
-              {DEFAULT_ENGINE_SLOTS.map((slot, i) => {
-                const inst = engine.parts[slot];
-                const spec = PARTS.find((p) => p.id === inst?.specId);
-                const damage = inst?.damage ?? 0;
-                return (
-                  <div className="installed-row" key={slot}>
-                    <span className="installed-no">{pad2(i + 1)}</span>
-                    <div className="installed-info">
-                      <span className="installed-name">{spec?.name ?? '—'}</span>
-                      <span className="installed-meta">{spec?.id ?? slot}</span>
-                    </div>
-                    <Tag tone={damage < 0.02 ? 'soft' : damage >= 0.7 ? 'red' : 'green'}>
-                      {damage < 0.02 ? 'NOVO' : `${(damage * 100).toFixed(0)}%`}
-                    </Tag>
-                  </div>
-                );
-              })}
-            </div>
-          </Panel>
-
-          <Panel title="PILOTO / CONTRATO" right={<Tag tone="green">ATIVO</Tag>}>
-            <div className="driver-profile">
-              <span className="driver-k">PILOTO PRINCIPAL</span>
-              <span className="driver-profile-name">{DRIVER_NAME}</span>
-              <span className="driver-profile-meta">{TEAM_NAME} • contrato até {season.year}</span>
-            </div>
-            <div className="driver-stats">
-              <div className="kv"><span className="kv-k">PESO</span><span className="kv-v">72 kg</span></div>
-              <div className="kv"><span className="kv-k">ESTILO</span><span className="kv-v">Equilibrado</span></div>
-              <div className="kv"><span className="kv-k">MORAL</span><span className="kv-v green">Alta</span></div>
-            </div>
-          </Panel>
-        </div>
-      </div>
-    </ScreenFrame>
-  );
+function Profile({d}:{d:Driver}){
+ return <div className="bio">
+ <div><b>{styles[d.style]}</b> • {d.kg} kg • Técnica {d.skill} • Moral {d.morale}/100</div>
+ <small>{benefits[d.style]} • {d.wins} vitórias em {d.starts} GPs</small>
+ <details><summary>Histórico por equipe</summary>{d.history.map((h,i)=><p key={i}>{h.team} • {h.wins} vitórias em {h.starts} GPs • {styles[h.style]} • Moral {h.morale}</p>)}</details>
+ </div>
+}
+export function GarageScreen(){
+ const s=useAppStore(x=>x.save);
+ const [seat,pick]=useState(0);
+ const modal=useRef<HTMLDialogElement>(null);
+ const [proposal,offer]=useState('');
+ const [message,show]=useState('');
+ const drivers=s.identity.drivers;
+ return <div className="paddock">
+ <div className="line2"><h2>Garagem • {s.identity.name}</h2><b>{getEngineProfile(s.engine,getInstalledSpecs(s.engine)).label}</b></div>
+ <div className="bays">{[s.engine,s.secondEngine].map((e,i)=>{
+ const d=s.roster.find(r=>r.name===drivers[i]);
+ const cost=servicePrice(e);
+ const parts=Object.values(e.parts);
+ const worst=parts.reduce((a,b)=>a.damage>b.damage?a:b);
+ return <article key={i}>
+ <header><strong>#{s.identity.numbers[i]}　{d?.name??'Vaga aberta'}</strong><button className="btn btn-primary btn-sm" onClick={()=>{pick(i);offer('');modal.current?.showModal()}}>{d?'Trocar piloto':'Contratar piloto'}</button></header>
+ <CarTopView number={s.identity.numbers[i]} second={i===1}/>
+ {d?<Profile d={d}/>:<div className="bio"><b>Sem piloto contratado</b><p>Compare os perfis e escolha quem vai correr no carro #{s.identity.numbers[i]}.</p></div>}
+ <footer><b>{parts.some(p=>p.damage>=1-p.hiddenTolerance)?'Motor avariado':'Desgaste máximo'} • {wear(worst)}</b>
+ <button className="chip" disabled={!cost||s.team.cash<cost} onClick={()=>{
+ useAppStore.getState().resetEngineWear(i?'secondEngine':'engine');show('Revisão concluída no carro #'+s.identity.numbers[i]);
+ }}>{cost>s.team.cash?'Saldo insuficiente':'Revisar'} • {money(cost)}</button></footer>
+ </article>
+ })}</div>
+ <p role="status">{message||'Os carros compartilham motor e acerto. O desgaste depende do ritmo e do estilo de cada piloto.'}</p>
+ <dialog ref={modal} className="save-menu market">
+ <div className="line2"><h2>Mercado • Carro #{s.identity.numbers[seat]}</h2><button className="chip" onClick={()=>modal.current?.close()}>Fechar</button></div>
+ <p>Caixa {money(s.team.cash)} • Luvas pagas na assinatura. A folha por GP já inclui os dois pilotos.</p>
+ {s.roster.filter(d=>!drivers.includes(d.name)).map(d=><section key={d.name}>
+ <div className="line2"><h3>{d.name}</h3>
+ <button className="btn btn-primary btn-sm" disabled={d.fee>s.team.cash} onClick={()=>{
+ if(proposal!==d.name){offer(d.name);return}
+ const save=contract(s,seat,d.name);
+ if(save!==s){useAppStore.setState({save});show(d.name+' assumiu o carro #'+s.identity.numbers[seat]+'.');modal.current?.close()}
+ }}>{d.fee>s.team.cash?'Saldo insuficiente':proposal===d.name?'Confirmar contratação':'Contratar'} • {d.fee?money(d.fee):'Sem luvas'}</button></div>
+ <Profile d={d}/>
+ </section>)}
+ </dialog></div>
 }

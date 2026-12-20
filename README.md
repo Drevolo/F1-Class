@@ -1,40 +1,30 @@
-﻿# F1 Class
+# F1 Class • Gestão de equipe
 
-Jogo de gerenciamento F1 1985 (2D, browser) — Vite + TypeScript + React + Zustand.
+Abra JOGAR.html para jogar offline. Consulte LEIA-ME.txt para controles,
+importação das histórias anteriores e estratégias de corrida.
 
-## Requisitos
-- Node.js 20+ (recomendado 22)
-- npm
+## Desenvolvimento
 
-## Rodar em outra máquina
-```bash
-npm ci
-npm run dev
+Use Node.js 22 e npm na pasta do projeto.
+
+- `npm ci` instala as dependências.
+- `npm run dev` inicia o servidor local de desenvolvimento.
+- `npm test` executa as simulações e os testes de carreira.
+- `npm run offline` verifica os tipos, gera dist e recria JOGAR.html.
+
+O código em src/game/state/save.ts migra o formato das carreiras para
+a versão 7. O arquivo src/app/Partida.tsx gerencia as histórias locais.
+As regras do calendário e das pesquisas ficam em src/game/data/development.ts.
+A simulação conjunta e o fechamento de cada GP ficam em src/game/sim/teamRace.ts.
+
+Visual_Pixel.pen contém a arte de referência editável. Os desenhos usados
+no jogo ficam em src/art. Os arquivos de planejamento originais e docs
+registram etapas anteriores do projeto e podem descrever mecânicas antigas.
+
+A trilha original pode ser recomposta com Node.js e FFmpeg a partir de compose.mjs.
+
+```sh
+node compose.mjs > reta.raw
+ffmpeg -f s16le -ar 44100 -ac 2 -i reta.raw -b:a 128k -y src/audio/Reta_de_Neon.mp3
+npm run offline
 ```
-
-## Build / testes
-```bash
-npx tsc --noEmit
-npx vitest run
-npm run build
-```
-
-## Estrutura importante
-- `src/game/sim/` — simulação determinística (puro, sem I/O/Date.now/Math.random)
-- `src/game/data/` — dados/balanceamento (`rules.json`, `parts.json`, `engineKits.ts`, `tracks.json`)
-- `src/game/sim/rng.ts` — RNG com seed (única fonte de aleatoriedade)
-- `src/screens/` — UI (consome sim, não recalcula física)
-- `docs/FASE-0-1-SPEC.md` — spec Fase 0/1
-- `Visual.pen` — referência visual das telas (abrir com Pencil)
-- `Print/` — prints de referência
-
-## Deploy (GitHub Pages)
-- Workflow: `.github/workflows/deploy-pages.yml`
-- Vite `base`: `/F1-Class/` quando `GITHUB_PAGES` está setado (`vite.config.ts`)
-- No GitHub: **Settings → Pages → Source: GitHub Actions**
-- URL: https://drevolo.github.io/F1-Class/
-
-## Regras do projeto
-- Sem `Math.random()` em `src/game/` (usar `src/game/sim/rng.ts`)
-- Sem novas dependências sem aprovação
-- Simulação determinística e causal; UI não recalcula física

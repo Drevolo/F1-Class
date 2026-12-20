@@ -1,108 +1,38 @@
-import { useMemo, useState } from 'react';
-import { ScreenFrame } from '@/ui/ScreenFrame';
-import { Panel } from '@/ui/Panel';
-import { Tag } from '@/ui/Tag';
-import { ResearchTree } from './ResearchTree';
-import { buildResearchNodes, getResearchEffectsSummary, getResearchNode } from '@/game/data/research';
-import { useAppStore } from '@/game/state/store';
+import {useState} from 'react';
+import {useAppStore} from '@/game/state/store';
+import {projects,project,activeProjects,capacity,raceDay,reason} from '@/game/data/development';
+import {ScreenFrame} from '@/ui/ScreenFrame';
+import {Panel} from '@/ui/Panel';
+import {Tag} from '@/ui/Tag';
+import {money} from '@/app/presentation';
 
-export function RndScreen() {
-  const year = useAppStore((s) => s.save.season.year);
-  const research = useAppStore((s) => s.save.research);
-  const cash = useAppStore((s) => s.save.team.cash);
-  const startResearch = useAppStore((s) => s.startResearch);
-  const advanceResearch = useAppStore((s) => s.advanceResearch);
-  const [selected, setSelected] = useState('liga');
-  const [msg, setMsg] = useState('');
-
-  const nodes = useMemo(() => buildResearchNodes(research), [research]);
-  const project = getResearchNode(nodes, selected);
-  const active = nodes.find((n) => n.state === 'active');
-  const doneCount = nodes.filter((n) => n.state === 'done').length;
-  const effects = useMemo(() => getResearchEffectsSummary(research), [research]);
-
-  const statusTone = project.state === 'active' ? 'yellow' : project.state === 'done' ? 'green' : 'soft';
-  const statusLabel =
-    project.state === 'active'
-      ? `PROJETO ATIVO / ${project.progress}%`
-      : project.state === 'done'
-        ? 'PROJETO CONCLU?DO'
-        : 'PROJETO BLOQUEADO';
-
-  const canStart = project.state === 'locked' && !active;
-  const canAdvance = project.state === 'active';
-
-  const onAction = () => {
-    if (canStart) {
-      const res = startResearch(project.id);
-      setMsg(res.message);
-      return;
-    }
-    if (canAdvance) {
-      const res = advanceResearch(project.id);
-      setMsg(res.message);
-      return;
-    }
-    if (project.state === 'done') setMsg('Projeto j? conclu?do e registrado no programa de desenvolvimento.');
-    else setMsg(active ? `J? existe um projeto ativo: ${active.title}.` : 'Requisito pendente.');
-  };
-
-  return (
-    <ScreenFrame
-      eyebrow="LABORAT?RIO / TECNOLOGIA DE MOTOR"
-      title="Pesquisa e desenvolvimento"
-      tags={<Tag tone={statusTone}>{statusLabel}</Tag>}
-      footerLeft={`F1 CLASS ? LABORAT?RIO ? TEMPORADA ${year}`}
-      footerRight={`CAIXA ${cash.toLocaleString('pt-BR', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}`}
-    >
-      <div className="split">
-        <Panel
-          title="?RVORE DE DESENVOLVIMENTO / MOTOR"
-          right={<Tag tone="navy">{year} SEASON</Tag>}
-        >
-          <div className="blueprint">
-            <ResearchTree nodes={nodes} selected={selected} onSelect={setSelected} />
-          </div>
-        </Panel>
-
-        <div className="stack">
-          <Panel
-            title="LABORAT?RIO / PROJETO ATIVO"
-            right={<Tag tone="navy">{year} SEASON</Tag>}
-          >
-            <Tag tone={statusTone}>{project.state === 'active' ? `PESQUISA ${project.progress}%` : statusLabel}</Tag>
-            <span className="project-name">{project.title}</span>
-            <span className="project-desc">{project.description}</span>
-            <span className="hint"><strong>Efeito no carro:</strong> {project.effect}</span>
-            <div className="research-progress" aria-hidden="true">
-              <span style={{ width: `${project.progress}%` }} />
-            </div>
-            <div className="project-facts">
-              <div className="fact"><span className="fact-k">PRAZO</span><span className="fact-v">{project.duration}</span></div>
-              <div className="fact"><span className="fact-k">INVESTIMENTO</span><span className="fact-v">{project.investment}</span></div>
-            </div>
-            <button
-              className="btn btn-primary btn-block"
-              type="button"
-              disabled={!canStart && !canAdvance}
-              onClick={onAction}
-            >
-              {canAdvance ? 'AVAN?AR PESQUISA (1 DIA)' : canStart ? 'INICIAR PESQUISA' : project.state === 'done' ? 'PROJETO CONCLU?DO' : 'REQUISITOS PENDENTES'}
-            </button>
-            <span className="hint">{msg || (project.requirement ? `Requisito: ${project.requirement}.` : 'Sem pr?-requisito.')}</span>
-          </Panel>
-
-          <Panel title="RECURSOS / LABORAT?RIO" right={<Tag tone="soft">{doneCount} / {nodes.length}</Tag>}>
-            <div className="resource-grid">
-              <div className="resource-cell"><span className="fact-k">ENGENHEIROS</span><span className="fact-v">4 / 5</span></div>
-              <div className="resource-cell"><span className="fact-k">BANCADA</span><span className="fact-v green">DISPON?VEL</span></div>
-            </div>
-            <div className="capacity-bar" aria-hidden="true"><span style={{ width: `${Math.round((doneCount / nodes.length) * 100)}%` }} /></div>
-            <span className="hint">Progresso do programa: {doneCount} de {nodes.length} projetos conclu?dos. Cada avan?o custa 1 dia de trabalho.</span>
-            <span className="hint"><strong>B?nus P&amp;D aplicado:</strong> pot?ncia +{effects.powerPct}% ? torque +{effects.torquePct}% ? desgaste -{effects.wearPct}% ? confiab. +{effects.reliabilityPct}%</span>
-          </Panel>
-        </div>
-      </div>
-    </ScreenFrame>
-  );
+export function RndScreen(){
+ const {research:r,team,day,season}=useAppStore(s=>s.save);
+ const active=activeProjects(r),limit=capacity(r);
+ const [area,set]=useState('Todos');
+ const [msg,show]=useState('');
+ const start=useAppStore(s=>s.startResearch);
+ const time=raceDay(season.round)-day;
+ const completed=projects.filter(p=>r[p.id]?.status==='done').length;
+ return <ScreenFrame title="Pesquisa e desenvolvimento" eyebrow="LABORATÓRIO • PROGRAMA DA EQUIPE" tags={<Tag tone="navy">{completed} / {projects.length} CONCLUÍDOS</Tag>} footerLeft="P&D • EQUIPE" footerRight={money(team.researchCost??0)+' INVESTIDOS'}>
+ <Panel title={'Bancadas • '+active.length+' / '+limit} right={<Tag tone="yellow">{money(team.cash)}</Tag>}>
+ <div className="benches">{Array.from({length:limit},(_,i)=>{
+ const p=active[i];if(!p)return <div key={i}><b>Bancada 0{i+1} • Livre</b><p>Escolha um projeto disponível.</p></div>;
+ const pct=r[p.id].progress,days=Math.ceil((100-pct)*p.days/100-.00001);
+ return <div key={i}><b>{p.title} • {Math.floor(pct)}%</b><progress value={pct} max={100}/>
+ <span>Faltam {days} dia(s) • {days>time?'após o próximo GP':'entrega no dia '+(day+days)}</span></div>
+ })}</div>
+ <p role="status">{msg||'Avance os dias na barra superior. Os projetos continuam após a corrida. Amplie a capacidade em Infraestrutura.'}</p>
+ </Panel>
+ <div className="toolbar areas">{['Todos','Disponíveis','Mecânica','Combustão','Térmica','Infraestrutura'].map(a=><button key={a} className="chip" aria-pressed={area===a} onClick={()=>set(a)}>{a}</button>)}</div>
+ <div className="labs">{projects.filter(p=>area==='Todos'||p.area===area||(area==='Disponíveis'&&!r[p.id]&&p.needs.every(id=>r[id]?.status==='done'))).map(p=>{
+ const state=r[p.id]?.status,req=reason(p,r,team.cash);
+ return <section key={p.id} className={'lab '+(state??(req?'closed':'free'))}>
+ <div className="line2"><small>{p.area}</small><strong>{p.days} dias • {money(p.cost)}</strong></div>
+ <h3>{p.title}</h3><p>{p.effect}</p>
+ <small>{p.needs.length?'Base • '+p.needs.map(id=>project(id).title).join(' + '):'Pesquisa inicial'}</small>
+ <button className="btn btn-primary" disabled={!!state||!!req} onClick={()=>show(start(p.id).message)}>
+ {state==='done'?'✓ Concluído':state==='active'?'Em pesquisa • '+Math.floor(r[p.id].progress)+'%':req?'🔒 '+req:'Iniciar pesquisa'}</button>
+ </section>
+ })}</div></ScreenFrame>;
 }

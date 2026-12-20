@@ -40,6 +40,7 @@ export interface PartSpec {
   reliability: number;
   weightKg: number;
   cost: number;
+  torqueLimitNm?: number;
   baseWear: number;
 }
 

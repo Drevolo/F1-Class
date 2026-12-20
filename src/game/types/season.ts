@@ -20,6 +20,10 @@ export interface RaceResultRecord {
   prizeMoney: number;
   totalTimeSec: number;
   failed: boolean;
+  income?: number;
+  expense?: number;
+  stops?: number;
+  pair?: {number?:number;laps?:number;grid?:number;best?:number;driver?:string;position:number;points:number;failed:boolean;stops:number;time:number}[];
 }
 
 export interface StandingEntry {

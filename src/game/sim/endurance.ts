@@ -1,3 +1,4 @@
+import {thermalLoad,targets} from './calibration';
 import type { EngineConfig, EngineState, PartInstance, PartSpec } from '@/game/types';
 import { applyWear, type DamageFactors } from './damage';
 import { buildFailureReport, type FailureContext } from './failure';
@@ -5,7 +6,7 @@ import { computeKnock } from './knock';
 import { createRng } from './rng';
 import type { Rules } from './rules';
 import { createInitialEngineState, stepThermal } from './thermal';
-import { clamp } from './clamp';
+
 import { effectiveBoostAtRpm, getEngineProfile } from './engineProfile';
 
 export interface EnduranceSnapshot {
@@ -37,16 +38,18 @@ export function runEnduranceTest(
   const laps = lapsOverride ?? rules.endurance.laps;
   const profile = getEngineProfile(config, specs);
   const rpm = Math.max(rules.dyno.idleRpm, profile.redlineRpm);
-  const boost = effectiveBoostAtRpm(config.boostTarget, profile.boostCap, rpm, profile.redlineRpm, profile.aspiration);
+  const boost = effectiveBoostAtRpm(config.boostTarget, profile.boostCap, rpm, profile.fullBoostRpm, profile.aspiration);
   let state: EngineState = createInitialEngineState(rules.thermal);
   const parts = cloneParts(config.parts);
   const snapshots: EnduranceSnapshot[] = [];
   const factorHistory: Record<string, DamageFactors[]> = {};
   const warnings: string[] = [];
   const tempMaxC = maxTempMax(specs);
+  const radiator = (specs.find(s=>s.slot==='radiator')?.tempMaxC ?? 1300)/1300;
 
   for (let lap = 1; lap <= laps; lap += 1) {
-    const powerFactor = clamp(rpm / Math.max(1, profile.redlineRpm), 0.2, 1);
+    const powerFactor = thermalLoad(profile,rpm,boost);
+    const burn=targets(profile,rpm,boost);
     const knock = computeKnock({
       egtC: state.egtC,
       afr: config.afr,
@@ -55,7 +58,7 @@ export function runEnduranceTest(
       redlineRpm: profile.redlineRpm,
       boostBar: boost,
       aspiration: profile.aspiration,
-      rules: rules.knock,
+      rules: {...rules.knock,advanceThresholdDeg:burn.spark+1.8,afrLeanThreshold:burn.afr+(profile.aspiration==="turbo"?.85:.42)},
     });
 
     state = stepThermal({
@@ -63,12 +66,12 @@ export function runEnduranceTest(
       powerFactor,
       knock: knock.knockLevel,
       afr: config.afr,
-      coolingFactor: rules.endurance.coolingFactor,
+      coolingFactor: radiator * rules.endurance.coolingFactor,
       speedFactor: rules.endurance.speedFactor,
       tempMaxC,
       boostBar: boost,
       aspiration: profile.aspiration,
-      rules: rules.thermal,
+      retard:Math.max(0,burn.spark-config.advanceDeg),rules: rules.thermal,
     });
     state = { ...state, knockLevel: knock.knockLevel };
 
@@ -101,9 +104,10 @@ function stepDamage(
 ): FailureContext | null {
   let ctx: FailureContext | null = null;
   for (const spec of specs) {
+    if(spec.slot==='gearbox') continue; // Engine dyno runs off the car.
     const part = parts[spec.slot];
     if (!part) continue;
-    const res = applyWear({ part, spec, rpm, boostBar, tempC: state.tempC, knockLevel, rules: rules.damage });
+    const res = applyWear({ part, spec, rpm, boostBar, tempC: state.tempC, coolantC:state.tempC, knockLevel, rules: rules.damage });
     parts[spec.slot] = res.part;
     const arr = history[spec.id] ?? (history[spec.id] = []);
     arr.push(res.factors);

@@ -19,7 +19,7 @@ export function Slider({ label, value, min, max, step, unit, onChange }: SliderP
         </span>
       </div>
       <input
-        className="slider-input"
+        className="slider-input" style={{backgroundImage:"linear-gradient(to right,#3263ac "+(100*(value-min)/(max-min))+"%,#cdc6b7 0)"}}
         type="range"
         min={min}
         max={max}

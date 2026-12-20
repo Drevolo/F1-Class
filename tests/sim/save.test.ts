@@ -12,6 +12,7 @@ describe('save', () => {
       totalLaps: 120,
     };
 
+    save.secondEngine.parts.pistons.specId=save.engine.parts.pistons.specId;
     const raw = serialize(save);
     const loaded = deserialize(raw);
 

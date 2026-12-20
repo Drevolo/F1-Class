@@ -1,3 +1,5 @@
+import {trims} from '../sim/calibration';
+import {getEngineProfile} from '../sim/engineProfile';
 import type { EngineConfig, PartInstance, PartSpec } from '@/game/types';
 import { PARTS } from '@/game/data/parts';
 import { createRng, randRange } from '@/game/sim/rng';
@@ -14,6 +16,7 @@ export const DEFAULT_ENGINE_SLOTS = [
   'ecu',
   'radiator',
   'oilPump',
+  'gearbox',
 ] as const;
 
 // Baseline 1985: V6 Turbo 1.5L (regulamento 1985 permite 1.5T ou 3.0 NA)
@@ -28,6 +31,7 @@ const DEFAULT_PART_IDS: Record<(typeof DEFAULT_ENGINE_SLOTS)[number], string> = 
   ecu: 'ecu-stock',
   radiator: 'radiator-std',
   oilPump: 'oil-stock',
+  gearbox: 'gearbox-5',
 };
 
 export function createPartInstance(specId: string): PartInstance {
@@ -53,10 +57,10 @@ export function createDefaultEngine(): EngineConfig {
   }
   return {
     parts,
-    afr: 12.8,
-    advanceDeg: 28,
-    boostTarget: 0,
-    redlineRpm: 7000,
+    afr: 12.2,
+    advanceDeg: 26,
+    boostTarget: 1.8,
+    redlineRpm: 9800,
   };
 }
 
@@ -83,4 +87,30 @@ export function getSpecForSlot(engine: EngineConfig, slot: string): PartSpec | u
   const inst = engine.parts[slot];
   if (!inst) return undefined;
   return PARTS.find((p) => p.id === inst.specId);
+}
+
+export const models=['block-l4t','block-v6t','block-v8na'];
+export function adapt(engine:EngineConfig,block:string){
+ const parts={...engine.parts};
+ const na=block==='block-v8na';
+ const head=na?'head-v8na-sport':block==='block-v6t'?'head-v6t-stock':'head-l4t-road';
+ const replacements:Record<string,string>={block,head};
+ if(na||parts.turbo.specId==='turbo-none'||compatibility(parts.intake.specId,block)){
+   replacements.turbo=na?'turbo-none':'turbo-single';
+   replacements.intake=na?'intake-carbs-na':'intake-injection-t';
+ }
+ for(const [slot,id] of Object.entries(replacements))if(parts[slot].specId!==id)parts[slot]=createPartInstance(id);
+ const updated={...engine,parts};
+ const specs=getInstalledSpecs(updated);
+ return {...updated,...trims(getEngineProfile(updated,specs),specs).race};
+}
+export function compatibility(id:string,block:string){
+ if(id.startsWith('head-')&&!id.startsWith('head-'+block.slice(6)+'-'))return 'Requer bloco '+id.split('-')[1].toUpperCase();
+ const na=block==='block-v8na';
+ if(id.startsWith('turbo-')&&(na!==(id==='turbo-none')))return na?'Requer bloco turbo':'Requer V8 aspirado';
+ if(id.startsWith('intake-')&&id!=='intake-plenum'&&na!==id.includes('-na'))return na?'Requer bloco turbo':'Requer V8 aspirado';
+ return '';
+}
+export function wear(part:PartInstance){
+ return (part.damage>0&&part.damage<.0001?'<0,01':(part.damage*100).toLocaleString('pt-BR',{maximumFractionDigits:2}))+'%';
 }

@@ -47,5 +47,5 @@ export function ResearchTree({ nodes, selected, onSelect }: ResearchTreeProps) {
 function stateLabel(node: ResearchNode): string {
   if (node.state === 'done') return 'CONCLUÍDO';
   if (node.state === 'active') return `${node.progress}%`;
-  return 'BLOQUEADO';
+  return node.state==='available'?'DISPONÍVEL':'BLOQUEADO';
 }

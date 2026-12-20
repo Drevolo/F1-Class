@@ -59,7 +59,7 @@ export function DynoResult({ result, applied, onApply, onReset }: DynoResultProp
             <button className="btn btn-primary btn-sm" type="button" onClick={onApply} disabled={applied}>
               {applied ? 'DESGASTE APLICADO' : 'APLICAR DESGASTE'}
             </button>
-            <button className="btn btn-sm" type="button" onClick={onReset}>ZERAR DESGASTE</button>
+            <button className="btn btn-sm" type="button" onClick={onReset}>REVISAR NA GARAGEM</button>
           </div>
         </>
       )}

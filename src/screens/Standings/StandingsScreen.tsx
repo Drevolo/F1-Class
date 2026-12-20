@@ -10,9 +10,10 @@ const PODIUM_LABELS = ['01 / LÍDER', '02 / P2', '03 / P3'];
 const PODIUM_CLASSES = ['first', 'second', 'third'];
 
 export function StandingsScreen() {
+  const identity=useAppStore(s=>s.save.identity);
   const season = useAppStore((s) => s.save.season);
   const playerEntry = season.standings.find((entry) => entry.teamId === 'player');
-  const drivers = withPlayer(playerEntry?.points ?? 0, playerEntry?.wins ?? 0);
+  const drivers = withPlayer(playerEntry?.points ?? 0, playerEntry?.wins ?? 0, season.standings,identity);
   const constructors = constructorStandings(drivers);
   const podium = drivers.slice(0, 3);
   const totalPoints = drivers.reduce((sum, driver) => sum + driver.points, 0);
@@ -25,10 +26,10 @@ export function StandingsScreen() {
       ? player.points - (drivers[1]?.points ?? 0)
       : leader.points - player.points
     : 0;
-  const gapText = player && leader
+  const gapText = !season.history.length ? 'Aguardando a primeira etapa.' : player && leader
     ? player.id === leader.id
-      ? `Leitner lidera com ${gap} pontos de vantagem sobre ${drivers[1]?.driver ?? 'o pelotão'}.`
-      : `Leitner persegue ${leader.driver} com ${gap} pontos de desvantagem.`
+      ? `${player.driver} lidera com ${gap} pontos de vantagem sobre ${drivers[1]?.driver ?? 'o pelotão'}.`
+      : `${player.driver} persegue ${leader.driver} com ${gap} pontos de desvantagem.`
     : 'Temporada pronta para começar.';
 
   return (
@@ -37,7 +38,7 @@ export function StandingsScreen() {
       title="Classificação do campeonato"
       tags={<Tag tone="yellow">APÓS {season.history.length} ETAPAS</Tag>}
       footerLeft={`F1 CLASS • TEMPORADA ${season.year} • TABELA OFICIAL`}
-      footerRight={`ATUALIZADA / RODADA ${pad2(season.round)}`}
+      footerRight={`ATUALIZADA / RODADA ${pad2(Math.min(season.round,season.calendar.length))}`}
     >
       <div className="standings-page">
         <div className="podium-row">
@@ -70,13 +71,13 @@ export function StandingsScreen() {
                 </div>
               ))}
             </div>
-            <span className="hint">Grid fictício (MVP): os pontos/vitórias do jogador são reais; rivais ainda não simulam corridas.</span>
+            <span className="hint">Pontos por posição: 9, 6, 4, 3, 2 e 1. Abandono não pontua.</span>
           </Panel>
 
           <div className="stack tight">
             <Panel title="CONSTRUTORES" right={<Tag tone="navy">CAMPEONATO</Tag>}>
               <div className="team-list">
-                {constructors.slice(0, 5).map((team: { team: string; points: number }, index: number) => (
+                {constructors.map((team: { team: string; points: number }, index: number) => (
                   <div className="team-row" key={team.team}>
                     <span className={`team-pos${index === 0 ? ' leader' : ''}`}>{index + 1}</span>
                     <span className="team-name">{team.team}</span>

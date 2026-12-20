@@ -1,0 +1,151 @@
+import wordmark from '@/art/wordmark.svg?inline';
+import {Controls} from '@/audio/Controls';
+import {adapt,models,createDefaultEngine,getInstalledSpecs} from '@/game/state/engine';
+import {EngineSchematic} from '@/screens/Dyno/EngineSchematic';
+import {getEngineProfile} from '@/game/sim/engineProfile';
+import raceCar from '@/art/car.svg?inline';
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {useAppStore} from '@/game/state/store';
+import {createDefaultSave,defaultIdentity,deserialize,serialize,type SaveGame,type Identity} from '@/game/state/save';
+
+const previews=models.map(id=>{
+ const engine=adapt(createDefaultEngine(),id);
+ return {preview:engine,profile:getEngineProfile(engine,getInstalledSpecs(engine))};
+});
+const key='f1class.historias.7';
+let warning='';
+type Archive={current:string;stories:Record<string,string>};
+let archive:Archive={current:'1',stories:{}};
+const listeners=new Set<()=>void>();
+function subscribe(cb:()=>void){listeners.add(cb);return ()=>{listeners.delete(cb)}}
+function persist(){
+ archive.stories[archive.current]=useAppStore.getState().exportSave();
+ try{localStorage.setItem(key,JSON.stringify(archive));warning=''}
+ catch{warning='Sem espaço ou armazenamento bloqueado. Exporte a história antes de sair.'}
+ listeners.forEach(f=>f());
+}
+export function boot(){
+ try{
+   const raw=localStorage.getItem(key)??localStorage.getItem('f1class.historias.6');
+   if(raw){
+     const disk:Archive=JSON.parse(raw);
+     if(!disk.stories||typeof disk.stories!=='object'||Array.isArray(disk.stories))throw Error();
+     archive=disk;
+     try{useAppStore.getState().load(disk.stories[disk.current])}
+     catch{
+       archive.current=crypto.getRandomValues(new Uint32Array(3)).join('-');
+       warning='História atual incompatível. Abra outra em Histórias ou importe uma cópia.';
+     }
+   }else{
+     const old=localStorage.getItem('f1class.carreira.v4');
+     if(old){useAppStore.getState().load(old);persist()}
+   }
+ }catch{
+   try{const raw=localStorage.getItem(key);if(raw)localStorage.setItem(key+'.backup',raw)}catch{ }
+   warning='Não foi possível abrir os dados locais. Importe uma cópia JSON.'
+ }
+ useAppStore.subscribe((s,p)=>{if(s.save!==p.save)persist()});
+}
+function start(save:SaveGame){
+ const raw=serialize(save);
+ deserialize(raw);
+ archive.current=crypto.getRandomValues(new Uint32Array(3)).join('-');
+ useAppStore.getState().load(raw);
+}
+export function Partida(){
+ const modal=useRef<HTMLDialogElement>(null);
+ const [mode,set]=useState<'list'|'edit'|'new'|'copy'>('list');
+ const [form,fill]=useState<Identity>(defaultIdentity);
+
+ const [msg,show]=useState('');
+ const error=useSyncExternalStore(subscribe,()=>warning);
+ const save=useAppStore(s=>s.save);
+ const current=archive.current;
+ const has=!!archive.stories[current];
+ const [welcome,enter]=useState(true);
+ const [block,choose]=useState('block-v6t');
+ useEffect(()=>{modal.current?.showModal()},[]);
+ const close=()=>{enter(false);modal.current?.close()};
+ function edit(m:'new'|'copy'|'edit'){
+   show('');set(m);choose('block-v6t');
+   fill(m==='new'?{...defaultIdentity(),name:'',story:'Carreira '+(Object.keys(archive.stories).length+1)}:
+     {...save.identity,story:m==='copy'?save.identity.story.slice(0,22)+' (cópia)':save.identity.story});
+ }
+ function submit(){
+   try{
+   const inputs=modal.current?.querySelectorAll<HTMLInputElement>('.edit-team input');
+   if(!form.manager.trim()||!form.name.trim()){
+     inputs?.[!form.manager.trim()?0:2]?.focus();
+     show(!form.manager.trim()?'Preencha seu nome para continuar.':'Preencha o nome da equipe para continuar.');
+     return;
+   }
+   if(form.numbers.some(n=>!Number.isInteger(n)||n<1||n>99)||form.numbers[0]===form.numbers[1])return show('Escolha dois números diferentes entre 1 e 99.');
+   const identity={...form,manager:form.manager.trim(),story:form.story.trim()||form.name.trim(),name:form.name.trim(),drivers:form.drivers.map(x=>x.trim()) as [string,string]};
+   if(!identity.manager||!identity.story||!identity.name||identity.drivers.some(x=>!x)||identity.drivers[0]===identity.drivers[1])return show('Preencha seu nome, a equipe e a história.');
+   if(mode==='edit')useAppStore.setState({save:{...save,identity}});
+   else if(mode==='new'){
+     const fresh=createDefaultSave(crypto.getRandomValues(new Uint32Array(1))[0]);
+     start({...fresh,identity,engine:adapt(fresh.engine,block),secondEngine:adapt(fresh.secondEngine,block)});
+     useAppStore.getState().setScreen('garage');
+   }else start({...save,identity});
+   close();
+   }catch(err){
+     show('Não foi possível abrir a carreira. '+(err instanceof Error?err.message:'Tente novamente.'));
+   }
+ }
+ return <>
+ {error&&<div className="save-alert">{error}</div>}
+ <button className="btn btn-primary btn-sm" onClick={()=>{set('list');show('');modal.current?.showModal()}}>Saves • Histórias</button>
+ <dialog className={'save-menu archive '+(welcome?'welcome':'')} ref={modal} onCancel={e=>{if(welcome)e.preventDefault()}}>
+ {welcome&&<div className="career-head"><div><small>1985  /  ERA DE OURO</small><h1><img src={wordmark} alt="F1 CLASS"/></h1><strong>Carreira de chefe de equipe</strong></div><img className="title-car" src={raceCar} alt=""/></div>}
+ <div className="line2"><h2>{mode==='list'?'Minhas carreiras':mode==='edit'?'Personalizar equipe':mode==='copy'?'Criar uma cópia':'Nova história'}</h2>
+ {!welcome&&<button className="chip" onClick={close}>Fechar</button>}</div>
+ {mode==='list'?<>
+ {!has&&<b>Crie sua primeira carreira ou importe um arquivo salvo.</b>}
+ <p>{error||'Cada história salva o progresso automaticamente neste navegador. Exporte um arquivo para levar a carreira a outra pasta ou dispositivo.'}</p>
+ <div className="stories">{Object.entries(archive.stories).sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([id,raw])=>{
+   let s;
+   try{s=deserialize(raw)}catch{return <p key={id}>História incompatível</p>}
+   return <button key={id} className="story" onClick={()=>{archive.current=id;useAppStore.getState().load(raw);close()}}>
+    <i style={{background:s.identity.color}}/><span><b>{s.identity.name}</b> • {s.identity.manager} • {s.identity.story}<small>{s.season.year} • Dia {s.day} • {s.season.history.length} provas {s.session?.phase==='qualifying'?' • Classificação':s.session?.phase==='grid'?' • Grid':s.session?' • Volta '+s.session.lap:''}</small></span>
+    <strong>{id===current?'CONTINUAR':'ABRIR'}</strong>
+   </button>
+ })}</div>
+ <div className="toolbar story-actions"><button className="btn btn-primary" onClick={()=>edit('new')}>Nova carreira</button>{has&&<>
+ <button className="btn btn-cream" onClick={()=>edit('edit')}>Personalizar equipe</button>
+ <button className="btn btn-cream" onClick={()=>edit('copy')}>Duplicar</button></>}</div>
+ <div className="toolbar">{has&&<button className="chip" onClick={()=>{
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([serialize(save)],{type:'application/json'}));
+   a.download=save.identity.story+'-'+save.season.year+'-dia'+save.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ }}>Exportar JSON</button>}
+ <Controls/>
+ <label className="read-story">Importar carreira (.json)
+ <input type="file" accept=".json" onChange={async e=>{
+   const file=e.target.files?.[0];e.target.value='';
+   if(!file)return;
+   try{const old=deserialize(await file.text());old.identity.story=old.identity.story.slice(0,24)+' • importada';start(old);close()}
+   catch{show('Arquivo incompatível. A história atual foi mantida.')}
+ }}/></label></div>
+ </>:<div className="edit-team" role="group" aria-label="Dados da carreira" onKeyDown={e=>{
+   if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.target instanceof HTMLInputElement&&e.target.type==='text'){
+     e.preventDefault();submit();
+   }
+ }}>
+ {msg&&<b style={{gridColumn:'1/-1',color:'#922f20'}} role="alert">{msg}</b>}
+ <label>Seu nome *<input required maxLength={25} value={form.manager} onChange={e=>fill({...form,manager:e.target.value})}/></label>
+ <label>História<input placeholder="Nome da equipe" maxLength={36} value={form.story} onChange={e=>fill({...form,story:e.target.value})}/></label>
+ <label>Equipe *<input required maxLength={24} value={form.name} onChange={e=>fill({...form,name:e.target.value})}/></label>
+ {mode==='new'&&<div className="choose-model"><b>Motor da equipe</b><div>{models.map((id,i)=>
+ <button type="button" key={id} aria-pressed={block===id} onClick={()=>choose(id)}><EngineSchematic {...previews[i]}/>{['L4 Turbo 1.5','V6 Turbo 1.5','V8 Aspirado 3.0'][i]}</button>)}</div>
+ <small>Você começa com duas vagas e o laboratório vazio. Contrate os pilotos na garagem.</small></div>}
+ <label>Cor da equipe<input type="color" value={form.color} onChange={e=>fill({...form,color:e.target.value})}/></label>
+ {form.numbers.map((n,i)=><label key={i}>Número do carro {i+1}<input type="number" min="1" max="99" value={n||''} onChange={e=>{
+ const numbers:[number,number]=[...form.numbers];numbers[i]=Number(e.target.value);fill({...form,numbers});
+ }}/></label>)}
+ <div className="toolbar">{['#e4442d','#1560bb','#218358','#eaac16','#884bdd','#212a41'].map(c=><button key={c} type="button" aria-label={c} aria-pressed={form.color===c} className="paint" style={{background:c}} onClick={()=>fill({...form,color:c})}/>)}</div>
+ <button type="button" onClick={submit} className="btn btn-primary">{mode==='edit'?'Salvar alterações':mode==='new'?'Iniciar carreira':'Criar cópia'}</button><button type="button" className="chip" onClick={()=>{show('');set('list')}}>Voltar</button>
+ </div>}
+ {mode==="list"&&msg&&<b role="alert">{msg}</b>}
+ </dialog></>
+}

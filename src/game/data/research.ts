@@ -1,6 +1,6 @@
 import type { PartSpec } from '@/game/types';
 
-export type ResearchState = 'done' | 'active' | 'locked';
+export type ResearchState = 'done' | 'active' | 'locked' | 'available';
 
 export interface ResearchDef {
   id: string;
@@ -24,34 +24,26 @@ export interface ResearchNode extends ResearchDef {
 }
 
 export interface ResearchProgress {
-  status: Exclude<ResearchState, 'locked'>;
+  status: 'done' | 'active';
   progress: number; // 0-100
 }
 
 export const RESEARCH_DEFS: ResearchDef[] = [
-  { id: 'liga', title: 'Bloco de liga leve', sub: 'ENGINE / BLOCK', x: 16, y: 20, durationDays: 3, cost: 18500, requirement: 'Bancada livre', effect: 'Bloco: -8% desgaste, +20?C margem t?rmica, +2% confiabilidade.', description: 'Reduz peso do motor e melhora a resposta em curvas r?pidas. Exige teste de resist?ncia ap?s instala??o.' },
-  { id: 'fluxo', title: 'Cabe?ote de fluxo', sub: 'ENGINE / HEAD', x: 42, y: 20, durationDays: 2, cost: 12000, effect: 'Cabe?ote: +6% pot?ncia, +4% torque.', description: 'Melhora a passagem de gases e libera pot?ncia em alta rota??o sem aumentar o consumo.' },
-  { id: 'turbo', title: 'Turbo vari?vel', sub: 'ENGINE / BOOST', x: 68, y: 20, durationDays: 6, cost: 32000, requirement: 'Cabe?ote de fluxo', effect: 'Turbo: +0.2 bar de teto, +6% pot?ncia/torque (quando equipado).', description: 'Permite press?o de turbo adaptativa, reduzindo o lag em sa?das de curva.' },
-  { id: 'injecao', title: 'Inje??o eletr?nica', sub: 'ENGINE / ECU', x: 28, y: 52, durationDays: 2, cost: 10500, effect: 'ECU/Admiss?o: +4% pot?ncia, +3% torque, resposta mais limpa.', description: 'Mapa de inje??o mais preciso, com leitura de sensores em tempo real.' },
-  { id: 'escape', title: 'Escape leve', sub: 'ENGINE / EXHAUST', x: 52, y: 52, durationDays: 2, cost: 7800, requirement: 'Bloco de liga leve', effect: 'Escape: +5% pot?ncia, -5% desgaste.', description: 'Coletor de parede fina que alivia peso e melhora a evacua??o dos cilindros.' },
-  { id: 'pistao', title: 'Pist?o forjado', sub: 'ENGINE / PISTON', x: 78, y: 52, durationDays: 4, cost: 21000, requirement: 'Turbo vari?vel', effect: 'Pist?es: +40?C limite, +8% confiabilidade, +0.2 bar toler?ncia.', description: 'Suporta press?es maiores de turbo e temperaturas extremas de qualifica??o.' },
-  { id: 'virabrequim', title: 'Virabrequim billet', sub: 'ENGINE / CRANK', x: 52, y: 84, durationDays: 5, cost: 26500, requirement: 'Escape leve', effect: 'Virabrequim: +400 rpm limite, +6% confiabilidade.', description: 'Pe?a usinada de alta resist?ncia para regimes de rota??o elevados.' },
+  { id: 'liga', title: 'Bloco de liga leve', sub: 'ENGINE / BLOCK', x: 16, y: 20, durationDays: 3, cost: 18500, requirement: 'Bancada livre', effect: 'Bloco: -8% desgaste, +20°C margem térmica, +2% confiabilidade.', description: 'Reduz peso do motor e melhora a resposta em curvas rápidas. Exige teste de resistência após instalação.' },
+  { id: 'fluxo', title: 'Cabeçote de fluxo', sub: 'ENGINE / HEAD', x: 42, y: 20, durationDays: 2, cost: 12000, effect: 'Cabeçote: +6% potência, +4% torque.', description: 'Melhora a passagem de gases e libera potência em alta rotação sem aumentar o consumo.' },
+  { id: 'turbo', title: 'Turbo variável', sub: 'ENGINE / BOOST', x: 68, y: 20, durationDays: 6, cost: 32000, requirement: 'Cabeçote de fluxo', effect: 'Turbo: +0.2 bar de teto, +6% potência/torque (quando equipado).', description: 'Permite pressão de turbo adaptativa, reduzindo o lag em saídas de curva.' },
+  { id: 'injecao', title: 'Injeção eletrônica', sub: 'ENGINE / ECU', x: 28, y: 52, durationDays: 2, cost: 10500, effect: 'ECU/Admissão: +4% potência, +3% torque, resposta mais limpa.', description: 'Mapa de injeção mais preciso, com leitura de sensores em tempo real.' },
+  { id: 'escape', title: 'Escape leve', sub: 'ENGINE / EXHAUST', x: 52, y: 52, durationDays: 2, cost: 7800, requirement: 'Bloco de liga leve', effect: 'Escape: +5% potência, -5% desgaste.', description: 'Coletor de parede fina que alivia peso e melhora a evacuação dos cilindros.' },
+  { id: 'pistao', title: 'Pistão forjado', sub: 'ENGINE / PISTON', x: 78, y: 52, durationDays: 4, cost: 21000, requirement: 'Turbo variável', effect: 'Pistões: +40°C limite, +8% confiabilidade, +0.2 bar tolerância.', description: 'Suporta pressões maiores de turbo e temperaturas extremas de qualificação.' },
+  { id: 'virabrequim', title: 'Virabrequim billet', sub: 'ENGINE / CRANK', x: 52, y: 84, durationDays: 5, cost: 26500, requirement: 'Escape leve', effect: 'Virabrequim: +400 rpm limite, +6% confiabilidade.', description: 'Peça usinada de alta resistência para regimes de rotação elevados.' },
 ];
 
-export const RESEARCH_EDGES: Array<[string, string]> = [
-  ['liga', 'fluxo'],
-  ['fluxo', 'turbo'],
-  ['liga', 'injecao'],
-  ['fluxo', 'escape'],
-  ['turbo', 'pistao'],
-  ['injecao', 'virabrequim'],
-  ['escape', 'virabrequim'],
-];
+export const RESEARCH_EDGES: Array<[string,string]> = RESEARCH_DEFS.flatMap(node=>{
+  const parent=RESEARCH_DEFS.find(d=>d.title===node.requirement);
+  return parent ? [[parent.id,node.id] as [string,string]] : [];
+});
 
 export const DEFAULT_RESEARCH_PROGRESS: Record<string, ResearchProgress> = {
-  liga: { status: 'active', progress: 74 },
-  injecao: { status: 'done', progress: 100 },
-  fluxo: { status: 'done', progress: 100 },
 };
 
 export function buildResearchNodes(progressById: Record<string, ResearchProgress>): ResearchNode[] {
@@ -60,13 +52,13 @@ export function buildResearchNodes(progressById: Record<string, ResearchProgress
     const done = progress?.status === 'done' || (progress?.progress ?? 0) >= 100;
     const active = progress?.status === 'active' && !done;
     const unlocked = done || active || !def.requirement || isRequirementDone(def.requirement, progressById);
-    const state: ResearchState = done ? 'done' : active ? 'active' : unlocked ? 'locked' : 'locked';
+    const state: ResearchState = done ? 'done' : active ? 'active' : unlocked ? 'available' : 'locked';
     const pct = done ? 100 : Math.max(0, Math.min(99, progress?.progress ?? 0));
     return {
       ...def,
       state,
       progress: pct,
-      duration: done ? 'CONCLU?DO' : `${def.durationDays} DIAS`,
+      duration: done ? 'CONCLUÍDO' : `${def.durationDays} DIAS`,
       investment: formatUsd(def.cost),
     };
   });
@@ -176,6 +168,8 @@ export function applyResearchBonuses(specs: PartSpec[], progressById: Record<str
         baseWear: spec.baseWear * 0.96,
       });
     }
+    if(done('cool') && s.slot==='radiator')mod({tempMaxC:spec.tempMaxC*1.12});
+    if(done('friction') && ['gearbox','crankshaft'].includes(s.slot))mod({baseWear:spec.baseWear*.85});
     return spec;
   });
 }

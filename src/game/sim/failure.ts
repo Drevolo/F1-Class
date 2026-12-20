@@ -27,9 +27,9 @@ const MODE_LABELS: Record<FailureMode, string> = {
 };
 
 export function pickFailureMode(ctx: FailureContext): FailureMode {
-  const { spec, knockLevel, tempC, egtC, rpm, redlineRpm, boostBar, oilPressureBar } = ctx;
+  const { spec, knockLevel, tempC, egtC, rpm, redlineRpm, oilPressureBar } = ctx;
   const rpmOver = rpm > redlineRpm * 0.98;
-  const highBoost = spec.boostMax > 0 && boostBar > spec.boostMax * 0.95;
+
 
   switch (spec.slot) {
     case 'pistons':
@@ -41,7 +41,7 @@ export function pickFailureMode(ctx: FailureContext): FailureMode {
     case 'crankshaft':
       return oilPressureBar < 1.5 || tempC > spec.tempMaxC ? 'bearing_spin' : 'crank_bearing';
     case 'turbo':
-      return highBoost || egtC > spec.tempMaxC * 0.95 ? 'turbo_overspeed' : 'ring_break';
+      return 'turbo_overspeed';
     case 'gearbox':
     case 'clutch':
       return 'gearbox_clutch';
@@ -86,10 +86,10 @@ function buildCause(mode: FailureMode, dominant: FailureReport['dominantFactor']
     fatigue: 'fadiga acumulada',
   }[dominant];
 
-  const detail = `Peça: ${ctx.spec.name} (slot ${ctx.spec.slot}, lap ${ctx.lap}). `
+  const detail = `Peça: ${ctx.spec.name} (volta ${ctx.lap}). `
     + `RPM ${ctx.rpm.toFixed(0)}/${ctx.redlineRpm.toFixed(0)}, boost ${ctx.boostBar.toFixed(2)} bar, `
     + `temp. ${ctx.tempC.toFixed(0)}°C, EGT ${ctx.egtC.toFixed(0)}°C, `
     + `knock ${(ctx.knockLevel * 100).toFixed(0)}%, pressão de óleo ${ctx.oilPressureBar.toFixed(2)} bar.`;
 
-  return `${base}. Causa dominante: ${reason}. ${detail} A falha foi consequência direta das condições de operação, não de sorte.`;
+  return `${base}. Causa dominante: ${reason}. ${detail}`;
 }

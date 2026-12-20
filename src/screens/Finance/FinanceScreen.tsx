@@ -3,24 +3,20 @@ import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
-import { SPONSORS } from '@/app/championship';
+import { contracts, payroll } from '@/game/sim/economy';
 import { money, pad2, signedMoney } from '@/app/presentation';
 
-const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN'];
+
 
 export function FinanceScreen() {
   const team = useAppStore((s) => s.save.team);
   const season = useAppStore((s) => s.save.season);
 
   const income = team.sponsorsIncome + team.prizeMoney;
-  const expenses = team.partsCost + team.salaries;
+  const expenses = team.partsCost + team.salaries + (team.researchCost ?? 0);
   const net = income - expenses;
   const history = season.history.slice(-6);
-  const perRoundCost = history.length ? expenses / history.length : 0;
-  const slots = MONTHS.map((label, index) => {
-    const record = history[history.length - (MONTHS.length - index)];
-    return { label, income: record?.prizeMoney ?? 0, expense: record ? perRoundCost : 0 };
-  });
+  const slots = history.map(record=>({label:'GP '+pad2(record.round),income:record.income ?? record.prizeMoney,expense:record.expense ?? 0}));
   const chartMax = Math.max(1, ...slots.flatMap((slot) => [slot.income, slot.expense]));
   const lastPrize = history[history.length - 1]?.prizeMoney ?? 0;
   const nextEntry = season.calendar.find((entry) => entry.round === season.round);
@@ -35,6 +31,13 @@ export function FinanceScreen() {
       footerRight="LIVRO CAIXA"
     >
       <div className="finance-grid">
+        <Panel title="PATROCINADORES" className="finance-sponsors">
+          {contracts.map(c=>
+            <button key={c.name} aria-pressed={team.sponsor===c.name} className={'deal '+(team.sponsor===c.name?'signed':'')} onClick={()=>{
+              useAppStore.getState().signSponsor(c.name);
+            }}><b>{c.name} {team.sponsor===c.name?' • ATIVO':' • ESCOLHER'}</b> {money(c.base)} por GP {c.bonus?' + '+money(c.bonus)+' até P'+c.target:''}</button>)}
+          <span className="hint">Escolha ou troque o patrocinador antes da largada. O bônus usa o melhor resultado da dupla. Sem contrato, a equipe não recebe patrocínio. Folha por etapa: {money(payroll)}.</span>
+        </Panel>
         <Panel title="ORÇAMENTO DA TEMPORADA" className="finance-hero">
           <div className="finance-total">
             <span className="finance-total-label">SALDO TOTAL</span>
@@ -55,12 +58,12 @@ export function FinanceScreen() {
         <Panel title="PRÓXIMA ENTRADA" className="finance-mini">
           <span className="finance-mini-label">PRÓXIMA ETAPA</span>
           <span className="finance-mini-value">{nextTrack ? nextTrack.name : '-'}</span>
-          <Tag tone="yellow" className="next-gp">PREVISÃO / RODADA {pad2(season.round)}</Tag>
+          <Tag tone="yellow" className="next-gp">{nextTrack?'PREVISÃO / RODADA '+pad2(season.round):'FIM DA TEMPORADA'}</Tag>
         </Panel>
 
-        <Panel title="FLUXO DE CAIXA / ÚLTIMOS 6 MESES" className="finance-bars">
+        <Panel title="FLUXO DE CAIXA / ÚLTIMAS 6 ETAPAS" className="finance-bars">
           <div className="cashflow-chart">
-            {slots.map((slot) => (
+            {!slots.length && <span>O gráfico começa após a primeira prova.</span>}{slots.map((slot) => (
               <div className="cashflow-col" key={slot.label}>
                 <div className="cashflow-bars">
                   <span className="cashflow-bar income" style={{ height: `${(slot.income / chartMax) * 100}%` }} />
@@ -85,26 +88,13 @@ export function FinanceScreen() {
             <Row sign="up" type="PRÊMIOS DE CORRIDA" category="Resultado" value={signedMoney(team.prizeMoney)} />
             <Row sign="up" type="RECEITA DE PATROCÍNIO" category="Patrocínio" value={signedMoney(team.sponsorsIncome)} />
             <Row sign="down" type="PEÇAS E MATERIAIS" category="Oficina" value={`-${money(team.partsCost)}`} />
+            <Row sign="down" type="PESQUISA" category="P&D" value={money(-(team.researchCost??0))}/>
             <Row sign="down" type="SALÁRIOS E EQUIPE" category="Operações" value={`-${money(team.salaries)}`} />
             <Row sign={net >= 0 ? 'up' : 'down'} type="RESULTADO LÍQUIDO" category="Temporada" value={signedMoney(net)} />
           </div>
         </Panel>
 
-        <Panel title="PATROCINADORES" className="finance-sponsors">
-          <div className="dtable">
-            <div className="dtable-head cols-sponsor">
-              <span>EMPRESA</span><span>TIPO</span><span>VALOR</span>
-            </div>
-            {SPONSORS.map((sponsor) => (
-              <div className="dtable-row cols-sponsor" key={sponsor.name}>
-                <span className="name">{sponsor.name}</span>
-                <span className="muted">{sponsor.type}</span>
-                <span className={`money ${sponsor.tone}`}>{sponsor.value}</span>
-              </div>
-            ))}
-          </div>
-          <span className="hint">Contratos exibidos como referência visual (MVP). Receitas/despesas reais vêm do livro-caixa.</span>
-        </Panel>
+
       </div>
     </ScreenFrame>
   );

@@ -8,6 +8,7 @@ export interface DamageInput {
   rpm: number;
   boostBar: number;
   tempC: number;
+  coolantC?:number;
   knockLevel: number;
   rules: DamageRules;
 }
@@ -36,7 +37,7 @@ export function applyWear(input: DamageInput): DamageResult {
   const knockTerm = clamp(knockLevel, 0, 1);
 
   const mechanical = rules.wRpm * rpmRatio + rules.wBoost * boostRatio;
-  const thermal = rules.wTemp * tempRatio;
+  const thermal = rules.wTemp * tempRatio + Math.max(0,(input.coolantC??0)-125)**2 * .002;
   const knock = rules.wKnock * knockTerm;
   const fatigue = 0.05 * rpmRatio * (0.5 + boostRatio); // small cycle-fatigue term
   const load = mechanical + thermal + knock;

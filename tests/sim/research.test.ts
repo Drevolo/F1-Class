@@ -15,8 +15,8 @@ describe('research (store)', () => {
     expect(afterStart.team.cash).toBe(before - 32000);
     expect(afterStart.research.turbo.status).toBe('active');
 
-    const adv = useAppStore.getState().advanceResearch('turbo');
-    expect(adv.ok).toBe(true);
+    useAppStore.getState().advanceDays(1);
+    expect(useAppStore.getState().save.day).toBe(2);
     expect(useAppStore.getState().save.research.turbo.progress).toBeGreaterThan(0);
   });
 

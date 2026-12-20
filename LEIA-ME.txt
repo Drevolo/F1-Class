@@ -1,0 +1,99 @@
+F1 CLASS • CHEFE DE EQUIPE
+
+Extraia o ZIP e abra JOGAR.html no navegador do computador. O jogo funciona
+offline. O index.html da raiz é a entrada do projeto para desenvolvimento.
+
+COMO COMEÇAR
+
+1. Na tela de entrada, escolha Nova carreira. Informe seu nome, equipe,
+   cor, motor e dois números diferentes de 1 a 99. Escolha entre L4 Turbo, V6 Turbo e V8 Aspirado.
+2. Você começa com dois carros, sem pilotos e sem pesquisas. Na Garagem,
+   clique em Contratar piloto em cada carro. Abra Histórico por equipe
+   para comparar resultados e moral. Clique em Contratar e confirme.
+   As luvas são cobradas uma vez. Há pilotos sem luvas. A folha de cada
+   prova inclui os dois pilotos. Só é possível largar com a dupla completa.
+3. Os perfis fictícios são sorteados uma vez por carreira. Peso, técnica e
+   moral influenciam o tempo. O estilo afeta o ritmo, os pneus e a carga
+   do motor. A moral e o histórico mudam depois de registrar cada prova.
+   Ao trocar pilotos, os pontos individuais ficam com quem os conquistou.
+4. Em Finanças, escolha um patrocínio. Em P&D, inicie um projeto antes de
+   avançar os dias. O primeiro GP ocorre no dia 7 e os demais a cada 14 dias.
+5. A Oficina cobra o valor exibido pela instalação nos dois carros. Clique
+   para comprar e instalar diretamente. A mudança de bloco adapta os
+   componentes específicos do motor. Use o estoque para reinstalar peças.
+6. No Dinamômetro, o acerto é comum. O V8 aspirado dispensa o controle de
+   pressão. Faça uma passada completa para revelar as curvas. Se confirmar
+   o desgaste no teste de resistência, ele será aplicado aos dois carros.
+7. Na Corrida, selecione pneus e ritmo para cada piloto. O box é compartilhado.
+   Na chegada, clique em Registrar resultados para atualizar caixa, histórico
+   e desgaste. Na Oficina, os números indicam os carros e “v” indica voltas.
+   Revise cada carro na Garagem conforme necessário.
+
+CLASSIFICAÇÃO E CORRIDA
+
+Para mudar os números de uma carreira existente, abra Saves • Histórias,
+selecione Personalizar equipe e salve as alterações. Na primeira importação
+os carros sem número definido recebem 1 e 2.
+
+Entre em Corrida no dia do GP. Confira o acerto na bancada antes de iniciar
+a classificação, pois a configuração é mantida até o fim da prova.
+Iniciar classificação abre três voltas rápidas de cada piloto com pneus
+macios. Veja os setores dos dois carros, a melhor volta e a diferença para
+a pole. Você pode pausar, acelerar ou ir direto ao grid. Escolha o pneu de
+largada de cada carro e clique em Largar. O grid já está definido.
+
+O grid tem 20 carros de 10 equipes. Em Motores, compare potência, pressão
+e limite de giro. Os rivais usam acertos predefinidos e o mesmo cálculo
+de desempenho dos seus carros.
+Clique na linha de um piloto para acompanhá-lo com a câmera. Use Circuito
+para voltar à visão geral. O relógio é acelerado, inclusive em 1×, e a
+simulação desacelera na câmera de acompanhamento e nos boxes. Os traçados
+e os desenhos dos motores são ilustrativos e sem escala.
+A tabela alterna entre diferenças para o líder e o tempo acumulado na última
+passagem. A aba Campeonato mostra os pontos da temporada.
+
+Para parar, selecione o composto e clique em Chamar ao box no painel do
+piloto. Até 65% da volta a ordem vale para a entrada seguinte. Depois disso,
+a equipe prepara a parada para a volta posterior. A fila só ocorre quando os
+dois carros precisam do mesmo box ao mesmo tempo. A corrida desacelera nas
+paradas. Abra Última parada para comparar o tempo total na via dos boxes,
+o tempo parado para a troca, a fila e a perda em relação a uma volta normal.
+Confira também as posições antes e depois. Quem vem atrás precisa recuperar
+a diferença durante a parada para conseguir ultrapassar.
+As trocas de ritmo entram em vigor na próxima volta de cada piloto.
+Quando o vencedor chegar, cada retardatário encerra na sua próxima passagem.
+
+SAVES
+
+Use Continuar na entrada ou Saves • Histórias no topo do jogo. Cada carreira
+salva automaticamente no navegador. Use Exportar JSON para criar uma cópia
+antes de trocar de arquivo, pasta, perfil ou computador. Evite janelas privadas.
+
+A versão nova procura carreiras anteriores no armazenamento local. Se a sua
+já aparece, basta continuar. Se faltar, use Histórias > Exportar JSON na
+versão anterior e Importar como nova história nesta. A importação cria uma
+cópia. O carro 01 define o motor e o acerto comuns. Peças diferentes do 02
+vão para o estoque. As pesquisas anteriores são mantidas. Para começar do
+zero, crie uma carreira nova. Se possível, termine o GP antes de migrar,
+pois a nova simulação de pilotos pode alterar os tempos de uma prova em curso.
+
+ÁUDIO E ACERTO
+
+A música original Reta de Neon começa na primeira interação. Abra ♫ Áudio
+no menu inicial ou na barra superior para regular a música, os motores e
+os efeitos. O navegador guarda os volumes quando permite armazenamento.
+A trilha perde volume automaticamente na pista e no banco de provas.
+
+Os sons de escape sintetizados usam o ciclo de quatro tempos. Cada motor
+tem uma sequência de pulsos própria. A pressão controla o assobio da turbina
+e o alívio. Na corrida você ouve o carro em foco. As variações de giro entre
+voltas são uma aproximação sonora, pois a simulação calcula uma volta por vez.
+
+No dinamômetro, selecione Corrida para provas longas ou Classificação para
+buscar potência por períodos curtos. O mapa escolhido continua ativo até que
+você o altere. Ao trocar de bloco, o jogo seleciona o mapa de corrida.
+O limite de giro depende das peças instaladas. No V8 aspirado, o gráfico
+de torque substitui o de pressão. Menor AFR significa mistura mais rica.
+Após a passada confira os avisos e experimente o teste de resistência.
+O banco simula carga plena. Em pista, a carga depende do ritmo e do traçado.
+Os parâmetros são fictícios e servem ao equilíbrio do jogo.
