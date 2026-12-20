@@ -7,6 +7,8 @@ import raceCar from '@/art/car.svg?inline';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useAppStore} from '@/game/state/store';
 import {createDefaultSave,defaultIdentity,deserialize,serialize,type SaveGame,type Identity} from '@/game/state/save';
+import {cloudEnabled,cloudPull,cloudPush,cloudSession,cloudSignIn,cloudSignOut,cloudSignUp} from '@/game/state/cloud';
+import {hashRaw,planSync,type SyncMark} from '@/game/state/cloudMerge';
 
 const previews=models.map(id=>{
  const engine=adapt(createDefaultEngine(),id);
@@ -18,11 +20,65 @@ type Archive={current:string;stories:Record<string,string>};
 let archive:Archive={current:'1',stories:{}};
 const listeners=new Set<()=>void>();
 function subscribe(cb:()=>void){listeners.add(cb);return ()=>{listeners.delete(cb)}}
+const cloudMarkKey='f1class.cloud.marks.7';
+interface CloudView { email:string; msg:string; busy:boolean }
+let cloudState:CloudView={email:'',msg:'',busy:false};
+let marks:Record<string,SyncMark>=(()=>{try{return JSON.parse(localStorage.getItem(cloudMarkKey)||'{}')}catch{return {}}})();
+let pushTimer:ReturnType<typeof setTimeout>|undefined;
+function notify(){listeners.forEach(f=>f())}
+function setCloud(patch:Partial<CloudView>){cloudState={...cloudState,...patch};notify()}
+function saveMarks(){try{localStorage.setItem(cloudMarkKey,JSON.stringify(marks))}catch{}}
+function cloudError(err:unknown){return err instanceof Error?err.message:'Tente novamente.'}
+function queueCloudPush(){
+ if(!cloudEnabled()||!cloudState.email)return;
+ const raw=archive.stories[archive.current];
+ if(!raw||marks[archive.current]?.hash===hashRaw(raw))return;
+ clearTimeout(pushTimer);
+ pushTimer=setTimeout(()=>{void sendCurrent()},1200);
+}
+async function sendCurrent(){
+ const id=archive.current,raw=archive.stories[id];
+ if(!raw||!cloudState.email)return;
+ try{
+  const at=await cloudPush(id,raw);
+  marks[id]={hash:hashRaw(raw),remoteAt:Date.parse(at)};
+  saveMarks();
+ }catch(err){setCloud({msg:'Falha ao enviar: '+cloudError(err)})}
+}
+async function syncFromCloud(){
+ const remote=await cloudPull();
+ const valid=remote.filter(story=>{try{deserialize(story.raw);return true}catch{return false}});
+ const plan=planSync(archive.stories,valid,marks);
+ const previous=archive.stories[archive.current];
+ archive.stories=plan.stories;
+ marks=plan.marks;
+ saveMarks();
+ try{localStorage.setItem(key,JSON.stringify(archive))}catch{}
+ if(plan.stories[archive.current]&&plan.stories[archive.current]!==previous)
+  useAppStore.getState().load(plan.stories[archive.current]);
+ for(const id of plan.push){
+  const at=await cloudPush(id,archive.stories[id]);
+  marks[id]={hash:hashRaw(archive.stories[id]),remoteAt:Date.parse(at)};
+ }
+ saveMarks();
+ setCloud({msg:`Sincronizado: ${Object.keys(archive.stories).length} carreiras.`});
+}
+async function restoreCloud(){
+ if(!cloudEnabled())return;
+ try{
+  const session=await cloudSession();
+  if(!session)return;
+  setCloud({email:session.email});
+  await syncFromCloud();
+ }catch(err){setCloud({msg:'Nuvem indisponível: '+cloudError(err)})}
+ notify();
+}
 function persist(){
  archive.stories[archive.current]=useAppStore.getState().exportSave();
  try{localStorage.setItem(key,JSON.stringify(archive));warning=''}
  catch{warning='Sem espaço ou armazenamento bloqueado. Exporte a história antes de sair.'}
- listeners.forEach(f=>f());
+ queueCloudPush();
+ notify();
 }
 export function boot(){
  try{
@@ -45,6 +101,7 @@ export function boot(){
    warning='Não foi possível abrir os dados locais. Importe uma cópia JSON.'
  }
  useAppStore.subscribe((s,p)=>{if(s.save!==p.save)persist()});
+ void restoreCloud();
 }
 function start(save:SaveGame){
  const raw=serialize(save);
@@ -59,6 +116,9 @@ export function Partida(){
 
  const [msg,show]=useState('');
  const error=useSyncExternalStore(subscribe,()=>warning);
+ const cloud=useSyncExternalStore(subscribe,()=>cloudState);
+ const [cloudEmailInput,cloudEmailSet]=useState('');
+ const [cloudPass,cloudPassSet]=useState('');
  const save=useAppStore(s=>s.save);
  const current=archive.current;
  const has=!!archive.stories[current];
@@ -93,6 +153,33 @@ export function Partida(){
      show('Não foi possível abrir a carreira. '+(err instanceof Error?err.message:'Tente novamente.'));
    }
  }
+ async function doAuth(kind:'in'|'up'){
+  setCloud({busy:true,msg:''});
+  try{
+   const session=kind==='in'
+    ? await cloudSignIn(cloudEmailInput,cloudPass)
+    : await cloudSignUp(cloudEmailInput,cloudPass);
+   if(!session.confirmed){
+    setCloud({msg:'Conta criada. Confirme o e-mail no Supabase antes de entrar.'});
+    return;
+   }
+   setCloud({email:session.email});
+   await syncFromCloud();
+  }catch(err){setCloud({msg:cloudError(err)})}
+  finally{setCloud({busy:false})}
+ }
+ async function doSync(){
+  if(!cloud.email)return;
+  setCloud({busy:true,msg:''});
+  try{await syncFromCloud()}catch(err){setCloud({msg:cloudError(err)})}
+  finally{setCloud({busy:false})}
+ }
+ async function doSignOut(){
+  setCloud({busy:true,msg:''});
+  try{await cloudSignOut();setCloud({email:'',msg:'Sessão encerrada. Os saves locais foram mantidos.'})}
+  catch(err){setCloud({msg:cloudError(err)})}
+  finally{setCloud({busy:false})}
+ }
  return <>
  {error&&<div className="save-alert">{error}</div>}
  <button className="btn btn-primary btn-sm" onClick={()=>{set('list');show('');modal.current?.showModal()}}>Saves • Histórias</button>
@@ -103,6 +190,24 @@ export function Partida(){
  {mode==='list'?<>
  {!has&&<b>Crie sua primeira carreira ou importe um arquivo salvo.</b>}
  <p>{error||'Cada história salva o progresso automaticamente neste navegador. Exporte um arquivo para levar a carreira a outra pasta ou dispositivo.'}</p>
+ {cloudEnabled()&&<div className="cloud-panel">
+  {cloud.email?<>
+   <small>Conectado como {cloud.email}</small>
+   <div className="toolbar">
+    <button className="chip" disabled={cloud.busy} onClick={()=>void doSync()}>Sincronizar agora</button>
+    <button className="chip" disabled={cloud.busy} onClick={()=>void doSignOut()}>Sair da nuvem</button>
+   </div>
+  </>:<>
+   <small>Save na nuvem: entre com e-mail e senha para levar as carreiras a outro dispositivo.</small>
+   <div className="toolbar">
+    <input type="email" placeholder="E-mail" value={cloudEmailInput} onChange={e=>cloudEmailSet(e.target.value)}/>
+    <input type="password" placeholder="Senha" value={cloudPass} onChange={e=>cloudPassSet(e.target.value)}/>
+    <button className="btn btn-primary" disabled={cloud.busy||!cloudEmailInput||!cloudPass} onClick={()=>void doAuth('in')}>Entrar</button>
+    <button className="chip" disabled={cloud.busy||!cloudEmailInput||!cloudPass} onClick={()=>void doAuth('up')}>Criar conta</button>
+   </div>
+  </>}
+  {cloud.msg&&<small role="status">{cloud.msg}</small>}
+ </div>}
  <div className="stories">{Object.entries(archive.stories).sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([id,raw])=>{
    let s;
    try{s=deserialize(raw)}catch{return <p key={id}>História incompatível</p>}

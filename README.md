@@ -28,3 +28,20 @@ node compose.mjs > reta.raw
 ffmpeg -f s16le -ar 44100 -ac 2 -i reta.raw -b:a 128k -y src/audio/Reta_de_Neon.mp3
 npm run offline
 ```
+
+## Save na nuvem (opcional)
+
+Sem configuração o jogo continua 100% local: carreiras no localStorage e
+Exportar/Importar JSON. Para sincronizar entre dispositivos:
+
+1. Crie um projeto em supabase.com e execute `supabase/schema.sql` no SQL Editor.
+2. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e
+   `VITE_SUPABASE_ANON_KEY` (as duas vão para o bundle; a proteção é o RLS do SQL).
+3. Reinicie `npm run dev` e abra **Saves • Histórias** para entrar ou criar conta.
+   Se o projeto exigir confirmação de e-mail, confirme antes de sincronizar.
+4. Rode `npm run offline` se quiser o `JOGAR.html` com a nuvem já configurada.
+
+Cada carreira vira uma linha em `saves` (`story_id`, `raw`, `updated_at`).
+A versão local prevalece quando foi alterada desde o último envio; senão a
+versão remota mais recente é adotada. **Sincronizar agora** força a
+reconciliação, e sair da conta não apaga os saves locais.
