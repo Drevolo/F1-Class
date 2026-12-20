@@ -8,7 +8,7 @@ import { DynoGauge } from './DynoGauge';
 import { DynoResult } from './DynoResult';
 import { EngineSchematic } from './EngineSchematic';
 import { useAppStore } from '@/game/state/store';
-import { getInstalledSpecs } from '@/game/state/engine';
+import { getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { getDynoCurve, getEngineProfile, runEnduranceTest } from '@/game/sim';
 import { effectiveBoostAtRpm } from '@/game/sim/engineProfile';
 import type { EnduranceResult } from '@/game/sim';
@@ -25,6 +25,7 @@ const TRIMS = {
 export function DynoScreen() {
   const engine = useAppStore((s) => s.save.engine);
   const seed = useAppStore((s) => s.save.seed);
+  const research = useAppStore((s) => s.save.research);
   const applyEnduranceWear = useAppStore((s) => s.applyEnduranceWear);
   const resetEngineWear = useAppStore((s) => s.resetEngineWear);
   const setTuning = useAppStore((s) => s.setTuning);
@@ -32,7 +33,7 @@ export function DynoScreen() {
   const [applied, setApplied] = useState(false);
   const [trim, setTrim] = useState<'race' | 'quali'>('race');
 
-  const specs = useMemo(() => getInstalledSpecs(engine), [engine]);
+  const specs = useMemo(() => getEffectiveInstalledSpecs(engine, research), [engine, research]);
   const curve = useMemo(() => getDynoCurve(engine, specs, typedRules), [engine, specs]);
   const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
   const last = result?.snapshots[result.snapshots.length - 1];

@@ -6,7 +6,7 @@ import { Slider } from '@/ui/Slider';
 import { EngineSchematic } from '@/screens/Dyno/EngineSchematic';
 import { useAppStore } from '@/game/state/store';
 import { PARTS, getPartsBySlot } from '@/game/data/parts';
-import { DEFAULT_ENGINE_SLOTS, getInstalledSpecs } from '@/game/state/engine';
+import { DEFAULT_ENGINE_SLOTS, getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { ENGINE_KITS_1985 } from '@/game/data/engineKits';
 import { getDynoCurve, getEngineProfile } from '@/game/sim';
 import rules from '@/game/data/rules.json';
@@ -25,13 +25,14 @@ const TABS: Array<{ slot: PartSpec['slot']; label: string }> = [
 
 export function WorkshopScreen() {
   const engine = useAppStore((s) => s.save.engine);
+  const research = useAppStore((s) => s.save.research);
   const setEnginePart = useAppStore((s) => s.setEnginePart);
   const setTuning = useAppStore((s) => s.setTuning);
   const applyEngineKit = useAppStore((s) => s.applyEngineKit);
   const [tab, setTab] = useState<PartSpec['slot']>('block');
   const [msg, setMsg] = useState('');
 
-  const specs = useMemo(() => getInstalledSpecs(engine), [engine]);
+  const specs = useMemo(() => getEffectiveInstalledSpecs(engine, research), [engine, research]);
   const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
   const curve = useMemo(() => getDynoCurve(engine, specs, typedRules), [engine, specs]);
   const options = useMemo(() => getPartsBySlot(tab), [tab]);

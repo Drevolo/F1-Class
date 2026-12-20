@@ -6,7 +6,7 @@ import { PitMap } from './PitMap';
 import { DriverCard } from './DriverCard';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
-import { getInstalledSpecs } from '@/game/state/engine';
+import { getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { runRace, getEngineProfile } from '@/game/sim';
 import type { RaceResult } from '@/game/sim';
 import { DRIVER_NAME, TEAM_NAME, formatLap, pad2 } from '@/app/presentation';
@@ -19,12 +19,13 @@ export function RaceScreen() {
   const engine = useAppStore((s) => s.save.engine);
   const seed = useAppStore((s) => s.save.seed);
   const season = useAppStore((s) => s.save.season);
+  const research = useAppStore((s) => s.save.research);
   const applyEnduranceWear = useAppStore((s) => s.applyEnduranceWear);
   const recordRaceResult = useAppStore((s) => s.recordRaceResult);
   const [result, setResult] = useState<RaceResult | null>(null);
   const [msg, setMsg] = useState('');
 
-  const specs = useMemo(() => getInstalledSpecs(engine), [engine]);
+  const specs = useMemo(() => getEffectiveInstalledSpecs(engine, research), [engine, research]);
   const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
   const entry = season.calendar.find((c) => c.round === season.round);
   const track = entry ? getTrackById(entry.trackId) : undefined;

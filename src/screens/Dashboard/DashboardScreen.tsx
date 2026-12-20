@@ -6,7 +6,7 @@ import { Metric } from '@/ui/Metric';
 import { CircuitMap } from './CircuitMap';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
-import { getInstalledSpecs } from '@/game/state/engine';
+import { getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { getDynoCurve, getEngineProfile } from '@/game/sim';
 import rules from '@/game/data/rules.json';
 import type { Rules } from '@/game/sim/rules';
@@ -18,9 +18,10 @@ export function DashboardScreen() {
   const engine = useAppStore((s) => s.save.engine);
   const season = useAppStore((s) => s.save.season);
   const team = useAppStore((s) => s.save.team);
+  const research = useAppStore((s) => s.save.research);
   const setScreen = useAppStore((s) => s.setScreen);
 
-  const specs = useMemo(() => getInstalledSpecs(engine), [engine]);
+  const specs = useMemo(() => getEffectiveInstalledSpecs(engine, research), [engine, research]);
   const curve = useMemo(() => getDynoCurve(engine, specs, typedRules), [engine, specs]);
   const profile = useMemo(() => getEngineProfile(engine, specs), [engine, specs]);
 

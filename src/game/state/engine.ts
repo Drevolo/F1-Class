@@ -1,6 +1,7 @@
 import type { EngineConfig, PartInstance, PartSpec } from '@/game/types';
 import { PARTS } from '@/game/data/parts';
 import { createRng, randRange } from '@/game/sim/rng';
+import { applyResearchBonuses, type ResearchProgress } from '@/game/data/research';
 
 export const DEFAULT_ENGINE_SLOTS = [
   'block',
@@ -68,6 +69,14 @@ export function getInstalledSpecs(engine: EngineConfig): PartSpec[] {
     if (spec) specs.push(spec);
   }
   return specs;
+}
+
+/** Installed specs with completed P&D bonuses applied (use for sim/dyno/race). */
+export function getEffectiveInstalledSpecs(
+  engine: EngineConfig,
+  research: Record<string, ResearchProgress>,
+): PartSpec[] {
+  return applyResearchBonuses(getInstalledSpecs(engine), research);
 }
 
 export function getSpecForSlot(engine: EngineConfig, slot: string): PartSpec | undefined {

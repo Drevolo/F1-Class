@@ -160,7 +160,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         research: { ...state.save.research, [id]: { status: done ? 'done' : 'active', progress: next } },
       },
     }));
-    return { ok: true, message: done ? `${def.title} concluída!` : `Progresso: ${next}%.` };
+    return { ok: true, message: done ? `${def.title} concluída! Efeito aplicado ao motor.` : `Progresso: ${next}%.` };
   },
   setScreen: (screen: ScreenId) => set({ screen }),
 }));
