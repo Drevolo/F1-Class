@@ -96,3 +96,16 @@ export async function cloudPush(storyId: string, raw: string): Promise<string> {
   if (error) fail(error);
   return String(data.updated_at);
 }
+
+/** Remove a história desta conta na nuvem. A política RLS limita ao próprio usuário. */
+export async function cloudDelete(storyId: string): Promise<void> {
+  const { data: auth, error: authError } = await db().auth.getUser();
+  if (authError) fail(authError);
+  if (!auth.user) fail('Não foi possível identificar a conta.');
+  const { error } = await db()
+    .from('saves')
+    .delete()
+    .eq('user_id', auth.user.id)
+    .eq('story_id', storyId);
+  if (error) fail(error);
+}

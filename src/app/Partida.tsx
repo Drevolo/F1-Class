@@ -7,7 +7,7 @@ import raceCar from '@/art/car.svg?inline';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useAppStore} from '@/game/state/store';
 import {createDefaultSave,defaultIdentity,deserialize,serialize,type SaveGame,type Identity} from '@/game/state/save';
-import {cloudEnabled,cloudMessage,cloudPull,cloudPush,cloudSession,cloudSignIn,cloudSignOut,cloudSignUp} from '@/game/state/cloud';
+import {cloudDelete,cloudEnabled,cloudMessage,cloudPull,cloudPush,cloudSession,cloudSignIn,cloudSignOut,cloudSignUp} from '@/game/state/cloud';
 import {hashRaw,planSync,type SyncMark} from '@/game/state/cloudMerge';
 
 const previews=models.map(id=>{
@@ -25,9 +25,28 @@ interface CloudView { email:string; msg:string; busy:boolean }
 let cloudState:CloudView={email:'',msg:'',busy:false};
 let marks:Record<string,SyncMark>=(()=>{try{return JSON.parse(localStorage.getItem(cloudMarkKey)||'{}')}catch{return {}}})();
 let pushTimer:ReturnType<typeof setTimeout>|undefined;
+let suppressPersist=false;
 function notify(){listeners.forEach(f=>f())}
 function setCloud(patch:Partial<CloudView>){cloudState={...cloudState,...patch};notify()}
 function saveMarks(){try{localStorage.setItem(cloudMarkKey,JSON.stringify(marks))}catch{}}
+
+/** Exclui uma carreira do navegador e, se conectado, também da nuvem. */
+export async function deleteSave(id:string):Promise<void>{
+ if(cloudEnabled()&&cloudState.email)await cloudDelete(id);
+ clearTimeout(pushTimer);
+ delete marks[id];saveMarks();
+ delete archive.stories[id];
+ if(id===archive.current){
+  const next=Object.keys(archive.stories)[0];
+  archive.current=next??crypto.getRandomValues(new Uint32Array(3)).join('-');
+  const raw=next?archive.stories[next]:serialize(createDefaultSave(crypto.getRandomValues(new Uint32Array(1))[0]));
+  suppressPersist=true;
+  try{useAppStore.getState().load(raw)}finally{suppressPersist=false}
+ }
+ try{localStorage.setItem(key,JSON.stringify(archive));warning=''}
+ catch{warning='Sem espaço ou armazenamento bloqueado. Exporte a história antes de sair.'}
+ notify();
+}
 
 function queueCloudPush(){
  if(!cloudEnabled()||!cloudState.email)return;
@@ -100,7 +119,7 @@ export function boot(){
    try{const raw=localStorage.getItem(key);if(raw)localStorage.setItem(key+'.backup',raw)}catch{ }
    warning='Não foi possível abrir os dados locais. Importe uma cópia JSON.'
  }
- useAppStore.subscribe((s,p)=>{if(s.save!==p.save)persist()});
+ useAppStore.subscribe((s,p)=>{if(s.save!==p.save&&!suppressPersist)persist()});
  void restoreCloud();
 }
 function start(save:SaveGame){
@@ -174,6 +193,13 @@ export function Partida(){
   try{await syncFromCloud()}catch(err){setCloud({msg:cloudMessage(err)})}
   finally{setCloud({busy:false})}
  }
+ async function removeStory(id:string,name:string){
+  const scope=cloudEnabled()&&cloud.email?' do navegador e da nuvem':' do navegador';
+  if(!confirm(`Excluir "${name}"? O progresso${scope} será apagado e não pode ser recuperado.`))return;
+  show('');setCloud({msg:''});
+  try{await deleteSave(id);show(`Carreira "${name}" excluída${scope}.`)}
+  catch(err){const text='Falha ao excluir: '+cloudMessage(err);show(text);setCloud({msg:text})}
+ }
  async function doSignOut(){
   setCloud({busy:true,msg:''});
   try{await cloudSignOut();setCloud({email:'',msg:'Sessão encerrada. Os saves locais foram mantidos.'})}
@@ -210,11 +236,14 @@ export function Partida(){
  </div>}
  <div className="stories">{Object.entries(archive.stories).sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([id,raw])=>{
    let s;
-   try{s=deserialize(raw)}catch{return <p key={id}>História incompatível</p>}
-   return <button key={id} className="story" onClick={()=>{archive.current=id;useAppStore.getState().load(raw);close()}}>
-    <i style={{background:s.identity.color}}/><span><b>{s.identity.name}</b> • {s.identity.manager} • {s.identity.story}<small>{s.season.year} • Dia {s.day} • {s.season.history.length} provas {s.session?.phase==='qualifying'?' • Classificação':s.session?.phase==='grid'?' • Grid':s.session?' • Volta '+s.session.lap:''}</small></span>
-    <strong>{id===current?'CONTINUAR':'ABRIR'}</strong>
-   </button>
+   try{s=deserialize(raw)}catch{return <div key={id} className="story"><span>História incompatível</span><button className="chip story-delete" type="button" onClick={()=>void removeStory(id,'incompatível')}>Excluir</button></div>}
+   return <div key={id} className="story">
+    <button className="story-open" type="button" onClick={()=>{archive.current=id;useAppStore.getState().load(raw);close()}}>
+     <i style={{background:s.identity.color}}/><span><b>{s.identity.name}</b> • {s.identity.manager} • {s.identity.story}<small>{s.season.year} • Dia {s.day} • {s.season.history.length} provas {s.session?.phase==='qualifying'?' • Classificação':s.session?.phase==='grid'?' • Grid':s.session?' • Volta '+s.session.lap:''}</small></span>
+     <strong>{id===current?'CONTINUAR':'ABRIR'}</strong>
+    </button>
+    <button className="chip story-delete" type="button" title="Excluir carreira" aria-label={'Excluir '+s.identity.story} onClick={()=>void removeStory(id,s.identity.story)}>Excluir</button>
+   </div>
  })}</div>
  <div className="toolbar story-actions"><button className="btn btn-primary" onClick={()=>edit('new')}>Nova carreira</button>{has&&<>
  <button className="btn btn-cream" onClick={()=>edit('edit')}>Personalizar equipe</button>

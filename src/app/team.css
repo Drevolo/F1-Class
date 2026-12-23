@@ -112,6 +112,10 @@ progress{accent-color:#e2a400;width:100%}
 .motor-sprite{display:grid;justify-items:center;width:100%;gap:6px;color:#f4d281;font:bold 14px monospace;text-transform:uppercase;letter-spacing:.6px}
 .dyno-engine-slot>div{max-width:100%}
 .motor-sprite canvas.engine-schematic{image-rendering:pixelated;max-width:100%;height:auto;aspect-ratio:240/146;max-height:235px;filter:drop-shadow(3px 6px 0 #0b112250)}
+.archive .story{padding:0;flex-wrap:nowrap}
+.archive .story-open{flex:1;min-width:0;display:flex;align-items:center;text-align:left;justify-content:space-between;padding:12px 15px;gap:9px;flex-wrap:wrap;background:none;color:inherit}
+.archive .story-delete{flex:0 0 auto;margin-right:10px;border-color:var(--red);color:var(--red)}
+.archive .story-delete:hover{background:var(--red);color:var(--ink-inv)}
 
 @media(min-width: 921px){
  .calendar-table .cols-calendar{grid-template-columns:44px minmax(0,1fr) 180px 135px 128px}
