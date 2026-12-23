@@ -2,7 +2,7 @@ import {adapt,compatibility} from './engine';
 import {settle} from '../sim/teamRace';
 import {raceDay,tick,reason,project,lock} from '../data/development';
 import type {Session} from '../sim/race';
-import {contracts,servicePrice} from '../sim/economy';
+import {offers,servicePrice} from '../sim/economy';
 import { create } from 'zustand';
 import { createDefaultSave, deserialize, serialize, type SaveGame } from './save';
 import { createPurchasedPartInstance } from './engine';
@@ -50,8 +50,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
   exportSave: () => serialize(get().save),
   setSession: session => set(s => ({save: {...s.save, session}})),
-  signSponsor: name => set(({save}) => !save.session && contracts.some(c => c.name === name)
-    ? {save: {...save, team: {...save.team, sponsor: name}}} : {}),
+  signSponsor: name => set(({save}) => {
+    const deal=offers(save.season).find(c=>c.name===name);
+    if(save.session || save.team.sponsor || !deal)return {};
+    const sponsorUntil=Math.min(save.season.calendar.length,save.season.round+deal.duration-1);
+    return {save:{...save,team:{...save.team,sponsor:name,sponsorUntil}}};
+  }),
   nextSeason: () => set(({save}) => {
     if (save.season.round <= save.season.calendar.length || save.team.cash < 0) return {};
     const fresh = createDefaultSave(save.seed + 1);

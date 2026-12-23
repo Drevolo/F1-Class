@@ -1,3 +1,4 @@
+import {routePath} from '@/game/data/routes';
 import {raceDay} from '@/game/data/development';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
@@ -22,7 +23,7 @@ export function CalendarScreen() {
       <Panel title="CALENDÁRIO / CAMPEONATO MUNDIAL" right={<Tag tone="navy">{season.year} SEASON</Tag>}>
         <div className="dtable calendar-table">
           <div className="dtable-head cols-calendar">
-            <span>#</span><span>GRANDE PRÊMIO</span><span>DIA / PAÍS</span><span>VOLTAS</span><span>STATUS</span>
+            <span>#</span><span>GRANDE PRÊMIO</span><span>DIA / PAÍS</span><span>VOLTAS / KM</span><span>STATUS</span>
           </div>
           {season.calendar.map((entry) => {
             const track = getTrackById(entry.trackId);
@@ -38,9 +39,11 @@ export function CalendarScreen() {
                 onClick={() => setScreen(isNext || nextRound==='FIM' ? 'race' : 'standings')}
               >
                 <span className="round-no">{pad2(entry.round)}</span>
-                <span className="name">{track?.name ?? entry.trackId}{entry.round>10?' II':''}</span>
+                <span className="name">{track && <svg aria-hidden="true" width="58" height="26" viewBox="0 0 1000 440" style={{verticalAlign:'middle',marginRight:8}}>
+                  <path d={routePath(track.id)+'Z'} fill="none" stroke="currentColor" strokeWidth="34"/>
+                </svg>}{track?.name ?? entry.trackId}</span>
                 <span className="muted">{raceDay(entry.round)} • {track?.country ?? '—'}</span>
-                <span className="muted">{track?.laps ?? 0}</span>
+                <span className="muted">{track?.laps ?? 0} • {track?.km} km</span>
                 <Tag tone={tone}>{label}</Tag>
               </button>
             );

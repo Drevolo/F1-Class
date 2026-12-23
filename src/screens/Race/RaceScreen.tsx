@@ -125,7 +125,7 @@ function Weekend(){
  return <div className="race-console dual weekend">
  <div className="toolbar">
   <strong>{track.name} • {racing?'Volta '+lap+' / '+track.laps:grid?'Grid de largada':'Classificação'}</strong>
-  <span>{end?'Bandeirada':grid?'Pole • '+name(starting[0].id):session?(running?'Ao vivo':'Pausa')+' • '+(clock?formatLap(clock):'0:00.000'):'3 voltas rápidas • pneus macios'}</span>
+  <span>{end?'Bandeirada':grid?'Pole • '+name(starting[0].id):session?(running?'Ao vivo':'Pausa')+' • '+(clock?formatLap(clock):'0:00.000'):`${track.laps} voltas • ${track.km} km • ${track.baseTempC} °C • ${track.stress>=.84?"Alta velocidade":track.stress<.68?"Técnica":"Mista"}`}</span>
   {racing&&<button className="chip" onClick={()=>timesView(!showTimes)}>{showTimes?'Diferenças':'Tempos totais'}</button>}
   {!session?left>0?<button className="btn btn-primary" onClick={()=>advanceDays(left)}>Avançar {left} dias até o GP</button>:
    broken>=0?<button className="btn btn-primary" onClick={()=>setScreen('garage')}>Revisar carro #{identity.numbers[broken]}</button>:
@@ -137,6 +137,7 @@ function Weekend(){
    <button className="btn btn-cream" onClick={()=>step(max)}>{qual?'Ver grid final':'Até a chegada'}</button></>}
  </div>
  {!session&&summary&&<div className="radio">Último GP • {summary}</div>}
+ {!session&&team.sponsorUntil===season.round&&<div className="radio">{team.sponsor} • Última prova do contrato</div>}
  {!session&&!team.sponsor&&<button className="radio" onClick={()=>setScreen('finance')}>Sem patrocínio • Escolher patrocinador em Finanças →</button>}
  <div className="broadcast">
  <div className="tower">

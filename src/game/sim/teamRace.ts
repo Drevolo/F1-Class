@@ -9,12 +9,11 @@ import {getEffectiveInstalledSpecs} from '../state/engine';
 import {getTrackById} from '../data/tracks';
 import type {SaveGame} from '../state/save';
 import rules from '../data/rules.json';
-import {payment,payroll} from './economy';
+import {payment,payrollBreakdown,prizes} from './economy';
 import {raceDay} from '../data/development';
 
 export const plan=(start:Strategy['start']='médio'):Strategy=>({start,stops:{},pace:{}});
 const points=[9,6,4,3,2,1,0];
-const prizes=[50000,35000,25000,15000,10000,5000,0];
 export const ids=['player','second'];
 export function simulateTeam(s:SaveGame,a:Strategy,b:Strategy){
  const {season,research}=s;
@@ -22,14 +21,14 @@ export function simulateTeam(s:SaveGame,a:Strategy,b:Strategy){
  const seed=s.seed+track.laps+season.round;
  const perks={pit:research.crew?.status==='done'?2:0,life:research.rubber?.status==='done'?1.1:1};
  const fieldCars=[...[s.engine,s.secondEngine].map((engine,i)=>({
-   id:ids[i],engine,driver:s.roster.find(d=>d.name===s.identity.drivers[i]),
+   id:ids[i],engine,research,...perks,driver:s.roster.find(d=>d.name===s.identity.drivers[i]),
    team:s.identity.name,color:s.identity.color,strategy:i?b:a
- })),...field(s.seed,season.round,track.laps)];
- const configs=fieldCars.map((f,i)=>{
-   const specs=getEffectiveInstalledSpecs(f.engine,i<2?research:{});
+ })),...field(s.seed,season.round,track.laps,season.year)];
+ const configs=fieldCars.map(f=>{
+   const specs=getEffectiveInstalledSpecs(f.engine,f.research);
    const profile=getEngineProfile(f.engine,specs);
    const curve=getDynoCurve(f.engine,specs,rules);
-   return {...f,specs,profile,power:curve.peakPowerCv,options:{driver:f.driver,...(i<2?perks:{pit:0,life:1})}};
+   return {...f,specs,profile,power:curve.peakPowerCv,options:{driver:f.driver,pit:f.pit,life:f.life}};
  });
  const simulate=(i:number,laps:number)=>{
    const c=configs[i];
@@ -125,6 +124,8 @@ export function settle(s:SaveGame):SaveGame|null{
  const best=[...cars].sort((a,b)=>(a.position||99)-(b.position||99))[0];
  const prize=cars.reduce((v,c)=>v+(prizes[c.position-1]??0),0);
  const funding=payment(team.sponsor,best.position);
+ const payroll=payrollBreakdown(s).total;
+ const expired=team.sponsorUntil===season.round;
  const expense=team.partsCost+(team.researchCost??0)+team.salaries+payroll-season.history.reduce((v,h)=>v+(h.expense??0),0);
  const record={...entry,position:best.position,points:pair[0].points+pair[1].points,prizeMoney:prize,
    totalTimeSec:best.totalTimeSec,failed:best.failed,expense,income:prize+funding,pair,stops:pair[0].stops+pair[1].stops};
@@ -133,6 +134,6 @@ export function settle(s:SaveGame):SaveGame|null{
     return i<0?d:finishDriver(d,s.identity.name,pair[i].position);
    });
  return {...s,roster,session:undefined,engine:{...s.engine,parts:cars[0].finalParts},secondEngine:{...s.secondEngine,parts:cars[1].finalParts},
-   team:{...team,cash:team.cash+prize+funding-payroll,prizeMoney:team.prizeMoney+prize,salaries:team.salaries+payroll,sponsorsIncome:team.sponsorsIncome+funding},
+   team:{...team,...(expired?{sponsor:undefined,sponsorUntil:undefined}:{}),cash:team.cash+prize+funding-payroll,prizeMoney:team.prizeMoney+prize,salaries:team.salaries+payroll,sponsorsIncome:team.sponsorsIncome+funding},
    season:{...season,round:season.round+1,standings,calendar:season.calendar.map(c=>c===entry?{...c,completed:true}:c),history:[...season.history,record]}};
 }

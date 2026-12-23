@@ -63,7 +63,7 @@ export function DashboardScreen() {
               <div className="hero-details">
                 <span className="hero-date">RODADA {round} • {season.year}</span>
                 <h2 className="hero-title">{track?'GP DE ':''}{trackName.toUpperCase()}</h2>
-                <span className="hero-meta">{track ? `${track.country} • ${track.laps} voltas` : 'Calendário encerrado'}</span>
+                <span className="hero-meta">{track ? `${track.country} • ${track.laps} voltas • ${track.km} km • ${track.baseTempC} °C` : 'Calendário encerrado'}</span>
                 <Tag tone="red" className="hero-tag">{track?'CORRIDA / 14:00':'FIM DE TEMPORADA'}</Tag>
                 <button className="btn btn-primary hero-action" type="button" onClick={() => setScreen('race')}>
                   {track?'ABRIR EVENTO':'VER RESULTADO'}
@@ -122,7 +122,7 @@ export function DashboardScreen() {
             </div>
             <div className="note-card">
               <span className="note-k">CONTRATO DE PATROCÍNIO</span>
-              <span className="note-v">{team.sponsor ?? 'Escolha o patrocinador em Finanças antes da primeira prova.'}</span>
+              <span className="note-v">{team.sponsor ? team.sponsor+' • até o GP '+team.sponsorUntil : track?'Novas propostas em Finanças.':'Contratos encerrados.'}</span>
             </div>
           </Panel>
         </div>

@@ -1,3 +1,4 @@
+import {contracts} from '../sim/economy';
 import {raceDay} from '../data/development';
 import {market,vacant,type Driver} from './drivers';
 import {adapt,compatibility} from './engine';
@@ -123,6 +124,23 @@ function validateSave(record: Record<string, unknown>): SaveGame {
   check(season.calendar.every((c,i) => c.round === i+1 && !!getTrackById(c.trackId) && c.completed === (c.round < season.round)));
   check(Number.isInteger(season.round) && season.round >= 1 && season.round <= season.calendar.length+1
     && Number.isInteger(season.year) && season.history.length === season.round-1);
+  const deal=contracts.find(c=>c.name===team.sponsor);
+  if(!deal || season.round>season.calendar.length){
+    delete team.sponsor;
+    delete team.sponsorUntil;
+  }else{
+    // Old saves had an indefinite sponsor. Start a finite term on the current GP.
+    const limit=Math.min(season.calendar.length,season.round+deal.duration-1);
+    team.sponsorUntil ??= limit;
+    check(Number.isInteger(team.sponsorUntil) && team.sponsorUntil>=season.round && team.sponsorUntil<=limit);
+  }
+  // Replace only unstarted return fixtures from older careers.
+  const calendar=createDefaultCalendar();
+  for(const i of [10,11]){
+    const entry=season.calendar[i];
+    if(entry && !entry.completed && !(session && entry.round===season.round) &&
+       entry.trackId===(i===10?'estoril':'jacarepagua')) entry.trackId=calendar[i].trackId;
+  }
   check(season.history.every((r,i) => r.round === i+1 && r.trackId === season.calendar[i].trackId &&
     [r.points,r.position,r.prizeMoney,r.totalTimeSec,r.income ?? 0,r.expense ?? 0].every(Number.isFinite)));
   check(season.history.every(r=>r.pair===undefined || (Array.isArray(r.pair)&&r.pair.length===2&&

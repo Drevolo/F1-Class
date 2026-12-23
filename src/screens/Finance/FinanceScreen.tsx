@@ -3,7 +3,7 @@ import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
-import { contracts, payroll } from '@/game/sim/economy';
+import { contracts, offers, payrollBreakdown } from '@/game/sim/economy';
 import { money, pad2, signedMoney } from '@/app/presentation';
 
 
@@ -12,6 +12,9 @@ export function FinanceScreen() {
   const team = useAppStore((s) => s.save.team);
   const season = useAppStore((s) => s.save.season);
 
+  const {base,drivers,specialists,total:wages}=payrollBreakdown(useAppStore(s=>s.save));
+  const active=contracts.find(c=>c.name===team.sponsor);
+  const remaining=season.calendar.length-season.round+1;
   const income = team.sponsorsIncome + team.prizeMoney;
   const expenses = team.partsCost + team.salaries + (team.researchCost ?? 0);
   const net = income - expenses;
@@ -32,11 +35,24 @@ export function FinanceScreen() {
     >
       <div className="finance-grid">
         <Panel title="PATROCINADORES" className="finance-sponsors">
-          {contracts.map(c=>
-            <button key={c.name} aria-pressed={team.sponsor===c.name} className={'deal '+(team.sponsor===c.name?'signed':'')} onClick={()=>{
-              useAppStore.getState().signSponsor(c.name);
-            }}><b>{c.name} {team.sponsor===c.name?' • ATIVO':' • ESCOLHER'}</b> {money(c.base)} por GP {c.bonus?' + '+money(c.bonus)+' até P'+c.target:''}</button>)}
-          <span className="hint">Escolha ou troque o patrocinador antes da largada. O bônus usa o melhor resultado da dupla. Sem contrato, a equipe não recebe patrocínio. Folha por etapa: {money(payroll)}.</span>
+          {active ? <div className="deal signed" style={{gridColumn:'1/-1'}}>
+            <b>{active.name} • Em vigor até o GP {pad2(team.sponsorUntil!)}</b>
+            <span>{team.sponsorUntil===season.round?"Última prova":(team.sponsorUntil!-season.round+1)+" provas restantes"} • {money(active.base)} por GP
+              {active.bonus>0 && ' + '+money(active.bonus)+' até P'+active.target}</span>
+            <span>Saldo previsto após a folha, sem prêmios ou bônus • {money(team.cash+active.base-wages)}</span>
+          </div> : offers(season).map(c=>{
+            const duration=Math.min(c.duration,remaining);
+            return <button key={c.name} className="deal" onClick={()=>useAppStore.getState().signSponsor(c.name)}>
+              <b>{c.name}</b>
+              <span>{money(c.base)} por GP • {duration} {duration===1?'prova':'provas'}</span>
+              <span>{c.bonus?'Bônus de '+money(c.bonus)+' até P'+c.target:'Pagamento fixo, sem meta'}</span>
+              <span>Após a folha, sem bônus ou prêmios • {signedMoney(c.base-wages)}</span>
+              <strong>Assinar até o GP {pad2(season.round+duration-1)} →</strong>
+            </button>;
+          })}
+          <span className="hint">{remaining>0 ?
+            'Folha por GP de '+money(wages)+' • Base '+money(base)+' • Adicional dos pilotos '+money(drivers)+' • Especialistas '+money(specialists)+'. O bônus considera o melhor carro. Os contratos valem até a etapa indicada, sem troca antecipada. As ofertas mudam a cada GP.'
+            :'Novas propostas na próxima temporada.'}</span>
         </Panel>
         <Panel title="ORÇAMENTO DA TEMPORADA" className="finance-hero">
           <div className="finance-total">
@@ -88,8 +104,8 @@ export function FinanceScreen() {
             <Row sign="up" type="PRÊMIOS DE CORRIDA" category="Resultado" value={signedMoney(team.prizeMoney)} />
             <Row sign="up" type="RECEITA DE PATROCÍNIO" category="Patrocínio" value={signedMoney(team.sponsorsIncome)} />
             <Row sign="down" type="PEÇAS E MATERIAIS" category="Oficina" value={`-${money(team.partsCost)}`} />
-            <Row sign="down" type="PESQUISA" category="P&D" value={money(-(team.researchCost??0))}/>
-            <Row sign="down" type="SALÁRIOS E EQUIPE" category="Operações" value={`-${money(team.salaries)}`} />
+            <Row sign="down" type="PESQUISA" category="P&D" value={signedMoney(-(team.researchCost??0))}/>
+            <Row sign="down" type="FOLHA E LUVAS" category="Operações" value={`-${money(team.salaries)}`} />
             <Row sign={net >= 0 ? 'up' : 'down'} type="RESULTADO LÍQUIDO" category="Temporada" value={signedMoney(net)} />
           </div>
         </Panel>

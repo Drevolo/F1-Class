@@ -22,7 +22,7 @@ describe('Carreira',()=>{
   it('disputa doze provas, sem reaproveitar resultados ou deixar de aplicar desgaste',()=>{
     game().signSponsor('Valeo Parts');
     game().signSponsor('Banco Atlas');
-    expect(game().save.team.sponsor).toBe('Banco Atlas');
+    expect(game().save.team.sponsor).toBe('Valeo Parts');
     for(let round=1;round<=12;round++){
       game().advanceDays(20);
       const strategy:Strategy={...base,stops:{32:'duro'}};

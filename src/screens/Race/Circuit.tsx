@@ -5,28 +5,10 @@ import {live,board,pitAt,pitExit,type Entry} from '@/game/sim/timing';
 
 type Paint={id:string;num:number;color:string;name:string};
 type Props={entries:Entry[];cars:Paint[];track:string;clock:number;moving:boolean;phase:string;focus:string;zoom:boolean};
-// Original diagrammatic courses with an equal-length home straight for pit timing.
-const routes:Record<string,string>={
- jacarepagua:'960,392 950,225 874,165 773,277 596,295 603,183 727,89 701,42 390,55 274,153 371,251 336,302 222,300 122,118 48,158 56,392',
- estoril:'945,392 942,87 757,45 590,55 550,202 756,249 671,317 405,217 385,60 139,49 58,132 153,225 42,339',
- imola:'951,392 948,217 830,225 746,67 566,52 595,242 474,270 378,93 163,44 48,189 193,230 48,344',
- monaco:'964,392 948,60 740,57 761,223 605,223 624,64 411,58 368,156 475,228 431,309 210,304 196,142 60,131 54,390',
- montreal:'974,392 903,223 731,242 649,69 529,101 412,52 130,114 42,202 201,230 291,308 73,350',
- silverstone:'941,392 950,212 791,75 554,54 502,226 744,296 376,303 294,66 56,118 59,261 185,299 62,367',
- hockenheim:'950,392 952,143 828,69 631,83 530,156 390,66 58,130 52,264 359,229 337,309 91,353',
- spielberg:'947,392 953,44 380,69 234,206 461,238 525,311 281,297 121,132 44,258 62,392',
- zandvoort:'944,392 940,147 740,51 605,185 757,246 660,315 405,264 530,75 299,63 240,182 95,108 48,258 168,296 37,370',
- monza:'952,392 950,265 705,128 635,55 375,51 295,176 73,79 44,249 259,303 54,377'
-};
+import {routePath} from '@/game/data/routes';
+import {getTrackById} from '@/game/data/tracks';
 function surface(track:string){
- const route=routes[track]??routes.jacarepagua;
- const points=[[850,392],...route.split(' ').map(p=>p.split(',').map(Number)),[115,392]];
- let shape='M850 392';
- for(let i=1;i<points.length-1;i++){
-  const [x,y]=points[i],a=points[i-1],b=points[i+1];
-  shape+='L'+(x*.58+a[0]*.42)+' '+(y*.58+a[1]*.42)+'Q'+x+' '+y+' '+(x*.58+b[0]*.42)+' '+(y*.58+b[1]*.42);
- }
- shape+='L115 392';
+ const shape=routePath(track);
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
  path.setAttribute('d',shape);
  const length=path.getTotalLength();
@@ -61,20 +43,39 @@ function surface(track:string){
   return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
  }
  const bg=document.createElement('canvas');bg.width=2000;bg.height=1040;
- const c=bg.getContext('2d')!;c.scale(2,2);const r=createRng(track.length*811);
+ const c=bg.getContext('2d')!;c.scale(2,2);const r=createRng([...track].reduce((n,x)=>n*31+x.charCodeAt(0)|0,811));
+ const {terrain}=getTrackById(track)!;
+ const colors:Record<string,string>={lagoa:'#719559',costa:'#c8b27f',campo:'#8da15b',cidade:'#8c9391',floresta:'#517953',serra:'#678757'};
  const box=(x:number,y:number,w:number,h:number,col:string)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
- box(0,0,1000,520,'#69865c');
+ box(0,0,1000,520,colors[terrain]);
+ if(terrain==='lagoa'||terrain==='costa'){
+  for(let x=0;x<1000;x+=5){
+   const h=terrain==='costa'?106+51*Math.cos(x/85):175-((x-490)/32)**2;
+   if(h<0)continue;
+   box(x,0,5,h+12,'#e5ce98');box(x,0,5,h+4,'#74bec2');box(x,0,5,h,'#387e9f');
+   box(x,r()*h,5,2,'#b2e2da');
+  }
+ }else if(terrain==='cidade'){
+  for(let x=0;x<990;x+=58)for(let y=0;y<330;y+=48){
+   const h=14+r()*19;
+   box(x+4,y+6,49,h+5,'#50545b');box(x,y,48,h,r()>.5?'#d6b899':'#b6c2c8');
+   box(x+5,y+4,13,7,'#787885');box(x+25,y+5,16,4,'#f6dfbf');
+  }
+ }else if(terrain==='serra'||terrain==='campo'){
+  for(let y=0;y<340;y+=40)box(0,y,1000,20,'#ffffff0c');
+ }
  for(let x=0;x<1000;x+=39)box(x,0,19,520,'#ffffff07');
  for(let i=0;i<8500;i++)box(r()*1000,r()*520,2,1,r()>.5?'#ffffff12':'#1d401828');
- for(let i=0;i<290;i++){
+ for(let i=0;i<(terrain==="floresta"?660:terrain==="cidade"?38:290);i++){
   const x=r()*1000,y=r()*365;
+  if((terrain==='lagoa'||terrain==='costa')&&y<185)continue;
   box(x+3,y+4,11,11,'#28473377');box(x,y,12,10,'#32563c');box(x+2,y-2,8,8,'#426943');box(x+3,y,4,3,'#799456');
  }
  const road=new Path2D(shape+'L850 392Z');
  function stroke(w:number,color:string,dash:number[]=[]){
   c.strokeStyle=color;c.lineWidth=w;c.lineJoin='round';c.setLineDash(dash);c.stroke(road)
  }
- stroke(69,'#404e49');stroke(65,'#bbb9ac');stroke(62,'#81996d');stroke(51,'#f6eada');stroke(51,'#c74c39',[9,9]);stroke(42,'#44494d');stroke(40,'#e0dccb');stroke(38,'#54585a');stroke(24,'#505354');
+ stroke(69,'#404e49');stroke(65,'#bbb9ac');stroke(62,terrain==='cidade'?'#a89c91':colors[terrain]);stroke(51,'#f6eada');stroke(51,'#c74c39',[9,9]);stroke(42,'#44494d');stroke(40,'#e0dccb');stroke(38,'#54585a');stroke(24,'#505354');
  for(let j=0;j<2;j++)for(let x=85;x<=915;x+=8)box(x,382+19*j,6,1,'#ffffff30');
  const lane=new Path2D('M203 392 L251 451 H625 L674 392');
  c.lineWidth=23;c.strokeStyle='#eeecdf';c.stroke(lane);c.lineWidth=20;c.strokeStyle='#736e66';c.stroke(lane);

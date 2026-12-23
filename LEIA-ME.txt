@@ -97,3 +97,20 @@ de torque substitui o de pressão. Menor AFR significa mistura mais rica.
 Após a passada confira os avisos e experimente o teste de resistência.
 O banco simula carga plena. Em pista, a carga depende do ritmo e do traçado.
 Os parâmetros são fictícios e servem ao equilíbrio do jogo.
+
+CIRCUITOS E EVOLUÇÃO
+O calendário mostra os 12 traçados e a distância de cada volta em km.
+Spa e Adelaide fecham a temporada. Retas longas valorizam a potência.
+A distância e a carga da pista afetam o desgaste dos pneus.
+Os rivais desenvolvem peças, acerto, pilotos e estratégia ao longo das
+etapas e temporadas. A evolução técnica tem limite.
+
+CONTRATOS E CAIXA
+Em Finanças, compare três ofertas por rodada. A assinatura é imediata.
+Cada contrato dura de 2 a 5 GPs, limitado ao fim da temporada. O último GP
+indicado ainda paga. Escolha outra oferta após registrar o resultado.
+O bônus considera apenas o melhor carro. Abandono duplo paga só a base.
+Cada carro classificado entre os dez primeiros recebe um prêmio.
+A folha inclui uma base de US$ 22.000 por GP, adicionais por habilidade
+dos pilotos e especialistas para biturbo ou turbo de classificação,
+câmbio de seis marchas e ECU de corrida. As luvas são cobradas à parte.

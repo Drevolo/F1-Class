@@ -96,11 +96,12 @@ export function runRace(
   const curve=getDynoCurve(config, specs, rules);
   const band=curve.points.filter(p=>p.rpm>=profile.redlineRpm*.68);
   const usable=.65*curve.peakPowerCv+.35*band.reduce((sum,p)=>sum+p.powerCv,0)/band.length;
-  const power = 240 * Math.pow(usable / 425, 0.52);
+  // Long straights reward power more than tight street sections.
+  const power = 240 * Math.pow(usable / 425, 0.30 + (track.stress - 0.55) * 0.75);
   const d=perks.driver;
   const delta=d?(d.kg-70)*.03+(85-d.skill)*.037+(75-d.morale)*.009+[-.32,.14,-.3*track.stress,0][d.style]:0;
   const preservation=d?[.88,1.16,1,1.05][d.style]:1;
-  const lapBase = delta+lapTimeFor(power, track.stress, rules.race.baseLapSeconds, profile.layout);
+  const lapBase = delta+(track.km/5)**0.78 * (1.3 - track.stress*.4) * lapTimeFor(power, track.stress, rules.race.baseLapSeconds, profile.layout);
 
   // A single qualifying flyer sets grid order and the start delay.
   const condition = Math.max(0, ...Object.values(parts).map(p=>p.damage));
@@ -117,7 +118,7 @@ export function runRace(
     const pitSeconds = change ? r2(16 - perks.pit + variation * 5) : 0;
 
     const compound = compounds[tyre];
-    wear += load * load * (0.85 + track.stress * 0.2) / (compound.life*perks.life*preservation);
+    wear += load * load * (0.85 + track.stress * 0.2) * (track.km/5)**0.55 / (compound.life*perks.life*preservation);
     const powerFactor = thermalLoad(profile,rpm,boost);
     const burn=targets(profile,rpm,boost);
     const knock = computeKnock({

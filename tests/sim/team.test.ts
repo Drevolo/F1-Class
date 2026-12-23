@@ -49,7 +49,9 @@ describe('Gestão da dupla',()=>{
    expect(game().save.team.sponsor).toBeUndefined();
    const balance=game().save.team.cash;
    game().signSponsor('Banco Atlas');
+   expect(game().save.team.sponsor).toBeUndefined();
+   game().signSponsor('Vetor Pneus');
    expect(game().save.team.cash).toBe(balance);
-   expect(game().save.team.sponsor).toBe('Banco Atlas');
+   expect(game().save.team.sponsor).toBe('Vetor Pneus');
  });
 });
