@@ -21,6 +21,17 @@ const constructors=[
 export const rivals=constructors.flatMap(([team,a,b,block,color],i)=>[a,b].map((driver,j)=>({
  id:'r'+(j?i+10:i+1),driver,team,color,block:'block-'+block,squad:i,seat:j
 })));
+const development: [number,string[]][]=[
+ [12,['crew','telemetria']],
+ [16,['intercooler','friction','pressaoPneus']],
+ [18,['rubber','gestaoPneus','combustao']],
+ [20,['controleTracao','fuelMap','direcao']],
+ [21,['ignicaoDigital','pitCrew2','exhaustTitanium']],
+ [22,['suspensao','simulador','abs']],
+ [24,['aeroMap','engenharia','carterSeco','valvulasTitanio']],
+ [26,['fundoPlano','diferencialAtivo','crankBalance','wastegate']],
+ [28,['clutchRace','gearbox7','injectors','bearings']],
+];
 export function field(seed:number,round:number,laps:number,year=1985){
  return rivals.map(({driver:name,block,squad,seat,id,team,color})=>{
   const rng=createRng(seed+901*squad+6161);
@@ -31,11 +42,11 @@ export function field(seed:number,round:number,laps:number,year=1985){
   if(engine.boostTarget)engine.boostTarget=Math.round(10*(engine.boostTarget+(block==='block-l4t'?.33:-.12)+.26*rng()))/10;
   engine.redlineRpm-=Math.floor(3*rng())*100;
   engine.advanceDeg+=Math.round(2*rng())-1;
-  // Fast opening development so the grid keeps up with an aggressive player,
-  // then a longer tail as teams reach the ceiling across seasons.
+  // Stagger packages across the grid. Development follows the calendar,
+  // independent of the player's power, standings or current race strategy.
   const age=Math.max(0,year-1985)*12+round-1;
-  const eff=Math.max(0,age-squad*.25);
-  const stage=Math.min(26,Math.round(eff<=4?eff*4.2:eff<=12?16.8+(eff-4)*.4:20+(eff-12)*.8));
+  const progress=Math.max(0,age-squad*.32);
+  const stage=Math.min(30,Math.floor(progress<=4?progress*3.1:12.4+(progress-4)*.92));
   const research:Record<string,ResearchProgress>={};
   const structure:StructureConfig={parts:{
    chassis:createPartInstance(stage>=20?'chassis-honeycomb':stage>=13?'chassis-carbon':stage>=6?'chassis-aluminium':'chassis-tub-steel'),
@@ -47,6 +58,9 @@ export function field(seed:number,round:number,laps:number,year=1985){
   const na=block==='block-v8na';
   if(stage>=2) upgrade('ecu','ecu-race');
   if(stage>=4) upgrade('intake',na?'intake-na-ram':'intake-race-t');
+  if(stage>=5 && !na) upgrade('turbo','turbo-single');
+  if(stage>=6) upgrade('pistons','pistons-forged');
+  if(stage>=9) upgrade('exhaust','exhaust-race');
   if(stage>=6) upgrade('radiator','radiator-race');
   if(stage>=8) upgrade('head','head-'+block.slice(6)+'-race');
   if(stage>=10) upgrade('pistons','pistons-race');
@@ -57,6 +71,9 @@ export function field(seed:number,round:number,laps:number,year=1985){
   if(stage>=21 && !na && squad<6) upgrade('turbo','turbo-quali');
   for(const [i,key] of ['fluxo','injecao','liga','escape','turbo','cool','pistao','virabrequim'].entries()){
     if(stage>=3+i*2)research[key]={status:'done',progress:100};
+  }
+  for(const [level,projects] of development){
+    if(stage>=level)for(const key of projects)research[key]={status:'done',progress:100};
   }
   if(stage>=3){
     const specs=getEffectiveInstalledSpecs(engine,research);
@@ -71,6 +88,8 @@ export function field(seed:number,round:number,laps:number,year=1985){
   const driver:Driver={name,style:Math.floor(talent()*4),kg:59+Math.floor(21*talent()),skill:76+Math.floor(talent()*19),morale:61+Math.floor(32*talent()),wins:0,starts:0,fee:0,history:[]};
   driver.skill=Math.min(98,driver.skill+Math.floor(stage/3));
   const form=createRng(seed+round*673+squad*233+seat*101);
+  // Weekend form and alternative tyre strategies keep equal cars competitive.
+  driver.morale=Math.min(100,Math.max(40,driver.morale+Math.round(36*form()-18)));
   for(const part of Object.values(engine.parts))part.damage=form()*.025;
   const two=laps>55&&(seat+squad)%3===0;
   const split=Math.min(34,Math.floor(laps*(.39+form()*.18)));
@@ -83,9 +102,12 @@ export function field(seed:number,round:number,laps:number,year=1985){
     }else{
       strategy.stops={[Math.round(laps*.42)]: 'duro'};
     }
-    if(stage>=20 && seat===0){
+    if(stage>=20 && (seat===0 || stage>=24)){
       strategy.pace={1:'atacar'};
-      if(laps<=55){
+      if(stage>=24 && seat===1){
+        strategy.start='macio';
+        strategy.stops={[Math.round(laps*.49)+1]:laps<=65?'macio':'médio'};
+      }else if(laps<=55){
         strategy.start='macio';
         strategy.stops={[Math.round(laps*.38)]:'médio'};
       }else{
@@ -101,6 +123,6 @@ export function field(seed:number,round:number,laps:number,year=1985){
     if(form()>.5){strategy.pace[1]='atacar';strategy.pace[4]='normal'}
     strategy.pace[laps-3]='atacar';
   }
-  return {id,team,color,driver,engine,structure,strategy,research,pit:Math.min(2,stage*.13),life:1+Math.min(.1,stage*.006)};
+  return {id,team,color,driver,engine,structure,strategy,research};
  });
 }

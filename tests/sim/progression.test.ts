@@ -2,6 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {createDefaultSave,deserialize,serialize} from '@/game/state/save';
 import {contract} from '@/game/state/drivers';
 import {useAppStore} from '@/game/state/store';
+import {getHandling} from '@/game/sim/handling';
 import {plan,simulateTeam} from '@/game/sim/teamRace';
 import {contracts,offers,payment,payrollBreakdown,playerWins,prizes} from '@/game/sim/economy';
 import {routePath} from '@/game/data/routes';
@@ -27,6 +28,19 @@ describe('Calendário e progressão',()=>{
       return {...e,position:1,points:9,prizeMoney:28000,totalTimeSec:5000,failed:false};
     });
     expect(deserialize(serialize(s)).season.calendar[10].trackId).toBe('estoril');
+  });
+  it('aplica a mesma dirigibilidade e os mesmos benefícios de P&D para todas as equipes',()=>{
+    const s=createDefaultSave(7);
+    s.season.year=1988;
+    const {configs}=simulateTeam(s,plan(),plan());
+    for(const c of configs){
+      expect(c.handling).toEqual(getHandling(c.structure,c.research));
+    }
+    const leader=configs[2];
+    expect(leader.handling.gripPct).toBe(24);
+    expect(leader.handling.pitSeconds).toBe(4);
+    expect(leader.handling.tyreLife).toBeGreaterThan(1);
+    expect(leader.power).toBeGreaterThan(950);
   });
   it('desenvolve o grid sem alterar o carro do jogador e limita a evolução',()=>{
     const s=createDefaultSave(42);

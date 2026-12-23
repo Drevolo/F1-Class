@@ -8,6 +8,8 @@ import {board,live,ms,passage,pitAt,pitReport} from '@/game/sim/timing';
 import type {Strategy,Tyre,Pace} from '@/game/sim/race';
 import {formatLap,money} from '@/app/presentation';
 import {RIVAL_DRIVERS,withPlayer,constructorStandings} from '@/app/championship';
+import {ScreenFrame} from '@/ui/ScreenFrame';
+import {Tag} from '@/ui/Tag';
 import {Circuit} from './Circuit';
 import {cue} from '@/audio/mix';
 import {useTrackSound} from './useTrackSound';
@@ -30,7 +32,12 @@ export function RaceScreen(){
     {team.cash>=0?<button className="btn btn-primary" onClick={nextSeason}>Iniciar temporada {season.year+1}</button>:<p>Abra Histórias para iniciar outra carreira.</p>}</div>
  }
  if(!lineup(save))return <div className="finish"><h1>Complete a dupla para largar</h1><p>Cada carro precisa de um piloto contratado.</p><button className="btn btn-primary" onClick={()=>setScreen('garage')}>Contratar na garagem</button></div>;
- return <Weekend key={season.round}/>;
+ const track=getTrackById(entry.trackId)!;
+ return <ScreenFrame eyebrow={`TEMPORADA ${season.year} / RODADA ${season.round}`}
+   title={'GP de '+track.name} tags={<Tag tone="navy">{track.country} • {track.laps} voltas</Tag>}
+   footerLeft={`F1 CLASS • TEMPORADA ${season.year} • CORRIDA`} footerRight={identity.name}>
+   <Weekend key={season.round}/>
+ </ScreenFrame>;
 }
 
 function Weekend(){
@@ -124,8 +131,8 @@ function Weekend(){
  }
  return <div className="race-console dual weekend">
  <div className="toolbar">
-  <strong>{track.name} • {racing?'Volta '+lap+' / '+track.laps:grid?'Grid de largada':'Classificação'}</strong>
-  <span>{end?'Bandeirada':grid?'Pole • '+name(starting[0].id):session?(running?'Ao vivo':'Pausa')+' • '+(clock?formatLap(clock):'0:00.000'):`${track.laps} voltas • ${track.km} km • ${track.baseTempC} °C • ${track.stress>=.84?"Alta velocidade":track.stress<.68?"Técnica":"Mista"}`}</span>
+  <strong>{racing?'Volta '+lap+' / '+track.laps:grid?'Grid de largada':'Classificação'}</strong>
+  <span>{end?'Bandeirada':grid?'Pole • '+name(starting[0].id):session?(running?'Ao vivo':'Pausa')+' • '+(clock?formatLap(clock):'0:00.000'):`${track.km.toLocaleString('pt-BR')} km • ${track.baseTempC} °C • ${track.stress>=.84?"Alta velocidade":track.stress<.68?"Técnica":"Mista"}`}</span>
   {racing&&<button className="chip" onClick={()=>timesView(!showTimes)}>{showTimes?'Diferenças':'Tempos totais'}</button>}
   {!session?left>0?<button className="btn btn-primary" onClick={()=>advanceDays(left)}>Avançar {left} dias até o GP</button>:
    broken>=0?<button className="btn btn-primary" onClick={()=>setScreen('garage')}>Revisar carro #{identity.numbers[broken]}</button>:

@@ -1,3 +1,4 @@
+import {StructureView} from './StructureView';
 import {wear,compatibility} from '@/game/state/engine';
 import {lock} from '@/game/data/development';
 import {selected} from '@/game/state/store';
@@ -10,6 +11,7 @@ import { useAppStore } from '@/game/state/store';
 import { PARTS, getPartsBySlot } from '@/game/data/parts';
 import { DEFAULT_ENGINE_SLOTS, getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { getEngineProfile } from '@/game/sim';
+import {tractionCapacity} from '@/game/sim/stress';
 import { getHandling } from '@/game/sim/handling';
 import { STRUCTURE_SLOTS, type PartSpec } from '@/game/types';
 import {money} from '@/app/presentation';
@@ -48,10 +50,15 @@ export function WorkshopScreen(){
   return <ScreenFrame eyebrow="OFICINA / MONTAGEM" title="Oficina de componentes" tags={<Tag tone="green">{money(team.cash)}</Tag>} footerLeft="F1 CLASS • OFICINA" footerRight="ESTOQUE DA EQUIPE">
   <div className="split">
   <div className="stack">
-  <Panel title={profile.label} right={<button className="btn btn-primary btn-sm" onClick={()=>setScreen('dyno')}>Afinar no dinamômetro →</button>}>
-  <div className="workbench"><EngineSchematic profile={profile}/></div>
+  <Panel title={isStructure(tab)?'Estrutura • '+identity.name:profile.label} right={isStructure(tab)
+    ?<Tag tone="yellow">USO {wear(structure.parts[tab])}</Tag>
+    :<button className="btn btn-primary btn-sm" onClick={()=>setScreen('dyno')}>Afinar no dinamômetro →</button>}>
+  <div className="workbench">{isStructure(tab)
+    ? <StructureView selected={tab} onSelect={slot=>{select(slot);show('')}}/>
+    : <EngineSchematic profile={profile}/>}</div>
   <div className="handling-summary">
    <b>DIRIGIBILIDADE</b>
+   <span>Tração estimada • {Math.round(tractionCapacity(structure,handling))} cv</span>
    <span>Aderência +{handling.gripPct}%</span>
    <span>Pneus −{handling.wearPct}%</span>
    <span>Estabilidade +{handling.stabilityPct}%</span>

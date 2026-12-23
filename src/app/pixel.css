@@ -71,3 +71,106 @@ body:has(.archive.welcome[open]){overflow:hidden}
 .archive .edit-team>.chip{order:2}
 .archive .edit-team>.btn{order:3}
 @media(max-width:450px){.archive .edit-team .toolbar{justify-content:space-between;gap:6px}.archive .edit-team>.btn{padding-inline:4px}}
+
+/* Shared surfaces, controls and information hierarchy across the paddock. */
+.app{--gutter:clamp(12px,1.65vw,22px);--panel-shadow:0 3px 0 #30241425,0 1px #141c2c}
+.app .main{background:transparent}
+.app :is(.page-heading,.screen-body,.page-footer){padding-inline:var(--gutter)}
+.app .page-heading{height:auto;flex:0 0 auto;min-height:74px;padding-block:12px;flex-wrap:wrap}
+.app .page-heading-left{gap:4px}
+.app .page-eyebrow{color:#a42e24;font-size:12px}
+.app .screen-title{font-size:clamp(22px,2.1vw,30px);line-height:1.12;overflow-wrap:anywhere}
+.app .screen-body{padding-bottom:20px}
+.app .page-footer{padding-block:9px;flex-wrap:wrap;font-size:11px;overflow-wrap:anywhere}
+.app :is(.panel,.lab,.pit-card,.bays article,.tower,.tv-panel,.market section,.finish){
+ border-radius:var(--radius);box-shadow:var(--panel-shadow)
+}
+.app :is(.lab,.bays article,.pit-card,.panel,.deal){min-width:0}
+.app :is(.panel-header,.bays header,.pit-card header){background:var(--navy);min-height:44px;padding:9px 14px;gap:10px;flex-wrap:wrap}
+.app :is(.panel-title,.bays header,.pit-card header){font:800 15px/1.25 var(--font-display);letter-spacing:.6px}
+.app .panel-title,.app .daybar b,.app .daybar span{overflow-wrap:anywhere}
+.app :is(.panel-header,.bays header,.pit-card header,.director) .chip{color:var(--ink-inv);border-color:#91a4bb}
+.app :is(.chip,.config-tab,.btn,.deal,.lab,.benches>div,.market section,.timing span,.box-stage span){border-radius:var(--radius)}
+.app :is(.chip,.btn,.config-tab){min-height:34px;line-height:1.2}
+.app .chip[aria-pressed=true],.app .config-tab.active{
+ background:var(--brass);border-color:var(--ink);color:var(--ink);box-shadow:var(--key)
+}
+.app .config-tab{font-size:13px;padding:7px 10px;height:auto}
+.app .chip:disabled{cursor:not-allowed;opacity:.65}
+.app .chip:not(:disabled):hover,.app .config-tab:not(.active):hover{background:#ffe59b;color:var(--ink)}
+.app :is(.handling-summary,.hero-meta,.round-name,.round-meta,.activity-text,.driver-meta,.note-v,.drow,.drow .name,.drow .num,.drow .pos,.lab small,.dyno-live-k,.cashflow-label){font-size:13px}
+.app :is(.activity-time,.hero-date,.driver-k,.note-k,.metric-k,.metric-note,.cashflow-label){font:700 12px/1.3 var(--font-mono)}
+.app :is(.drow,.finance-total,.deal,.usage,.daybar,.handling-summary,.metric-v){font-variant-numeric:tabular-nums}
+.app :is(.cal-note,.bench-report,.paddock>p[role=status],.panel-body>p[role=status],.weekend>.radio){
+ padding:10px 13px;background:var(--bg-panel-alt);color:var(--ink);border:1px solid var(--line);
+ border-left:4px solid var(--brass-dim);border-radius:var(--radius);font-size:14px;line-height:1.45
+}
+.bench-report strong{display:block;margin-bottom:4px}
+.app .bays footer{flex-wrap:wrap;gap:8px}
+.app .lab h3{font:800 18px/1.2 var(--font-display)}
+.app .lab p,.app .deal,.app .hint{line-height:1.45}
+.app .lab.free{border-top:4px solid var(--green)}
+.app .lab.closed{background:var(--bg-panel-alt)}
+.app .deal.signed{background:var(--navy);color:var(--ink-inv);border-left:5px solid var(--brass)}
+.app .deal.signed b{color:var(--brass)}
+.app button.deal{align-content:start;grid-template-rows:auto auto 1fr auto auto}
+.app button.deal strong{color:var(--ink);background:var(--brass);padding:7px 10px;border-radius:3px;text-align:center}
+.app .drow{text-align:left}
+.app .calendar-table .name{display:flex;align-items:center;gap:8px;white-space:normal;overflow-wrap:anywhere}
+.app .calendar-table .name svg{flex:none;margin:0}
+.app .finish{width:min(540px,94%);border-top:5px solid var(--brass);padding:24px}
+.app .finish h1{font:900 25px/1.15 var(--font-display)}
+.app .weekend>.toolbar{border-left:5px solid var(--brass);gap:10px}
+.app .weekend>small{font-size:13px;line-height:1.5}
+.app .daybar .chip{min-height:32px}
+.app .topbar{height:auto;flex-basis:auto;min-height:60px;padding:10px var(--gutter)}
+.app .topbar-status{flex-wrap:wrap;gap:8px}
+.app .nav{padding-inline:var(--gutter);scroll-padding-inline:var(--gutter)}
+.app .daybar{padding-inline:var(--gutter)}
+@media(max-width:980px){
+ .app .topbar-status{justify-content:flex-end}
+ .app .page-heading{gap:8px}
+ .app .daybar{gap:8px}
+ .app .split,.app .dash-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:720px){
+ .app .topbar{gap:8px}
+ .app .topbar-status{width:auto;margin:0;flex:1 1 auto;justify-content:space-between}
+ .app .daybar>strong{margin:0}
+ .app .page-heading-right{justify-content:flex-start}
+ .app .panel-header{padding:9px 10px}
+ .app .finance-grid{grid-template-columns:minmax(0,1fr)}
+ .app .finance-grid>*{grid-column:1/-1}
+ .app .cols-finance{grid-template-columns:1fr auto;gap:6px}
+ .app .cols-finance>:nth-child(2){display:none}
+ .app .calendar-table .name{flex-wrap:wrap;gap:4px}
+ .app .topbar-cash{font-size:12px}
+ .app .bays header,.app .pit-card header{font-size:14px}
+}
+
+.app .metric{container-type:inline-size;border-radius:var(--radius);gap:5px}
+.app .metric-v{font-size:clamp(16px,12cqw,25px);white-space:normal;overflow-wrap:anywhere}
+.app .season-summary{grid-template-columns:1fr 1fr}
+.app .season-cell{min-height:62px;gap:5px;text-align:center;padding:6px}
+.app .season-cell:last-child{grid-column:1/-1;border-top:1px solid #fff3}
+.app .season-k{font-size:11px}
+.app :is(.season-note,.podium-team,.team-name,.team-pts,.team-pos){font-size:13px}
+.app .weekend .chip[aria-pressed=true]{color:var(--ink);border-color:var(--brass)}
+.app .weekend{grid-template-columns:minmax(0,1fr)}
+.app .weekend .broadcast>*{min-width:0}
+@media(max-width:980px){
+ .app .cols-drivers{grid-template-columns:32px minmax(0,1fr) 48px 40px;gap:5px}
+ .app .cols-drivers>:nth-child(3){display:none}
+ .app .cols-drivers>:nth-child(4){display:block}
+ .app .cols-drivers .name{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:520px){
+ .app .topbar{display:grid;grid-template-columns:1fr auto}
+ .app .topbar-status{display:contents}
+ .app .topbar-cash{grid-row:1;grid-column:2}
+ .app .topbar .brand{grid-row:1;grid-column:1}
+ .app .weekend .director b{flex-basis:100%}
+ .app .weekend .director .chip{font-size:11px;padding:5px 7px}
+ .app .weekend .tower .row{grid-template-columns:25px minmax(0,1fr) 59px 59px 22px;padding-inline:5px}
+ .app .weekend .tower .row strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

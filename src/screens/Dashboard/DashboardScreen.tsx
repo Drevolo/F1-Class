@@ -57,14 +57,14 @@ export function DashboardScreen() {
         <div className="stack tight">
           <Panel
             title={<>PRÓXIMA ETAPA / RODADA {round}</>}
-            right={<Tag tone="navy">{season.year} SEASON</Tag>}
+            right={<Tag tone="navy">TEMPORADA {season.year}</Tag>}
           >
             <div className="race-hero">
               <div className="car-hero"><img style={style} alt={id.name} src={livery(id.numbers[0])}/></div>
               <div className="hero-details">
                 <span className="hero-date">RODADA {round} • {season.year}</span>
                 <h2 className="hero-title">{track?'GP DE ':''}{trackName.toUpperCase()}</h2>
-                <span className="hero-meta">{track ? `${track.country} • ${track.laps} voltas • ${track.km} km • ${track.baseTempC} °C` : 'Calendário encerrado'}</span>
+                <span className="hero-meta">{track ? `${track.country} • ${track.laps} voltas • ${track.km.toLocaleString('pt-BR')} km • ${track.baseTempC} °C` : 'Calendário encerrado'}</span>
                 <Tag tone="red" className="hero-tag">{track?'CORRIDA / 14:00':'FIM DE TEMPORADA'}</Tag>
                 <button className="btn btn-primary hero-action" type="button" onClick={() => setScreen('race')}>
                   {track?'ABRIR EVENTO':'VER RESULTADO'}

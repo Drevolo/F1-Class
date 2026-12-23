@@ -27,8 +27,7 @@ export function simulateTeam(s:SaveGame,a:Strategy,b:Strategy){
    id:ids[i],engine,research,handling,structure:s.structure,driver:s.roster.find(d=>d.name===s.identity.drivers[i]),
    team:s.identity.name,color:s.identity.color,strategy:i?b:a
  })),...field(s.seed,season.round,track.laps,season.year).map(f=>{
-  const h=getHandling(f.structure,f.research);
-  return {...f,handling:{...h,gripPct:h.gripPct*.6,wearPct:h.wearPct*.6,stabilityPct:h.stabilityPct*.6,pitSeconds:f.pit,tyreLife:f.life}};
+  return {...f,handling:getHandling(f.structure,f.research)};
  })];
  const configs=fieldCars.map(f=>{
    const specs=getEffectiveInstalledSpecs(f.engine,f.research);

@@ -10,6 +10,16 @@ Use Node.js 22 e npm na pasta do projeto.
 - `npm ci` instala as dependências.
 - `npm run dev` inicia o servidor local de desenvolvimento.
 - `npm test` executa as simulações e os testes de carreira.
+- `npm run balance` compara seis cenários de desempenho em 216 GPs.
+
+O comparativo usa as sementes 1, 7 e 42 nas 12 pistas, com os dois pilotos
+de maior técnica da equipe e o primeiro carro em ritmo de ataque. O segundo
+carro usa pneus duros, sem paradas. Os carros começam cada GP revisados.
+Os cenários com carro desenvolvido usam peças e pesquisas predefinidas,
+independentemente do orçamento e do tempo de pesquisa. A diferença de
+classificação compara o primeiro carro ao melhor rival em segundos.
+O valor negativo indica vantagem do jogador. A posição média exclui
+abandonos, representados por zero na lista por GP.
 - `npm run offline` verifica os tipos, gera dist e recria JOGAR.html.
 
 O código em src/game/state/save.ts migra o formato das carreiras para

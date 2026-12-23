@@ -37,12 +37,11 @@ progress{accent-color:#e2a400;width:100%}
 .tuning{border:0;padding:4px 0;margin:0;gap:14px}
 .empty-dyno{flex:1;padding:22px;color:#eee6d3;text-align:center;font-size:14px}
 .empty-dyno b{display:block;color:var(--brass);font-size:23px;margin-bottom:10px}
-.dyno-engine-slot:not(.hot) .engine-schematic{animation:none}
 .dyno-engine-slot>div{width:100%}
 .finance-sponsors{grid-row:1}.finance-table{grid-row:auto}
 .finance-sponsors .panel-body{display:grid;grid-template-columns:repeat(3,1fr)}
 .finance-sponsors .hint{grid-column:1/-1}.deal{display:grid;gap:6px}.deal b{font-size:16px}
-.dual{padding:14px 20px;gap:9px}
+.dual{gap:12px}
 .dual .tv{height:clamp(195px,20vw,325px);background:#666}
 .dual .tv canvas{display:block}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -66,7 +65,7 @@ progress{accent-color:#e2a400;width:100%}
 .othercar{width:14%;z-index:1}
 @keyframes weave{0%{transform:translate(1%,3%) rotate(.5deg)}50%{transform:translate(-2%,0)}100%{transform:translate(2%,-5%) rotate(-1deg)}}
 @media(max-width:860px){
-.duo,.finance-sponsors .panel-body{grid-template-columns:1fr}.fleet{margin:8px}.daybar{gap:7px}.daybar>strong{margin:0}.dual{padding:9px}.teamcar{width:27%}.teamcar span{font-size:10px;top:-14px;left:5%;max-width:120px;overflow:hidden}.teamcar[style*="84%"] span{right:0}.empty-dyno{min-height:110px}.timing span{padding:6px}
+.duo,.finance-sponsors .panel-body{grid-template-columns:1fr}.fleet{margin:8px}.daybar{gap:7px}.daybar>strong{margin:0}.dual{gap:9px}.teamcar{width:27%}.teamcar span{font-size:10px;top:-14px;left:5%;max-width:120px;overflow:hidden}.teamcar[style*="84%"] span{right:0}.empty-dyno{min-height:110px}.timing span{padding:6px}
 }
 .welcome::backdrop{background:repeating-linear-gradient(130deg,#141c2b 0 36px,#161f30 36px 72px)}
 .archive.welcome{width:660px;box-shadow:0 12px 0 #0a101e}
@@ -82,9 +81,9 @@ progress{accent-color:#e2a400;width:100%}
 .choose-model canvas{image-rendering:pixelated;display:block;width:100%;height:110px;object-fit:contain;margin-bottom:7px}
 .archive .story:first-child{background:#ffe49a}
 .archive .line2,.market .line2,.paddock>.line2{justify-content:space-between}
-.paddock{padding:16px 2%;max-width:1460px;margin:auto}
+.paddock{min-width:0}
 .paddock h2,.market h3,.market h2{margin:0;font-weight:900}
-.paddock .bays{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:15px 0}
+.paddock .bays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .bays article,.market section{border:2px solid var(--ink);background:var(--bg-panel);border-radius:13px;overflow:hidden;box-shadow:0 4px #171d2a44}
 .bays header{background:var(--navy);color:ivory;padding:10px 16px;font-size:18px}
 .bays footer{background:#eee3ca;padding:12px 16px;font-size:14px;border-top:1px solid #c2baa7}

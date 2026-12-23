@@ -1,3 +1,4 @@
+import type {HandlingProfile} from './handling';
 import type {EngineProfile} from './engineProfile';
 import type {EngineConfig,PartSpec,StructureConfig} from '../types';
 import {STRUCTURE_SLOTS} from '../types';
@@ -29,7 +30,7 @@ export function thermalLoad(p:EngineProfile,rpm:number,bar:number){
  const load=p.aspiration==='turbo'?.76+.12*bar:1;
  return clamp(rpm/p.hardwareRpm*load*(p.cylinders===4?1.04:1),.2,1.3);
 }
-export function feedback(c:EngineConfig,p:EngineProfile,specs:PartSpec[],peakPowerCv?:number,structure?:StructureConfig){
+export function feedback(c:EngineConfig,p:EngineProfile,specs:PartSpec[],peakPowerCv?:number,structure?:StructureConfig,handling?:HandlingProfile){
  const boost=Math.min(c.boostTarget,p.boostCap),t=targets(p,p.redlineRpm,boost);
  const piston=specs.find(s=>s.slot==='pistons');
  const warnings:string[]=[];
@@ -43,7 +44,7 @@ export function feedback(c:EngineConfig,p:EngineProfile,specs:PartSpec[],peakPow
    .filter(s=>powerOverstress(peakPowerCv,s)>0)
    .sort((a,b)=>(a.powerLimitCv??0)-(b.powerLimitCv??0))[0];
   if(weakest)warnings.push(`Motor de ${Math.round(peakPowerCv)} cv excede ${weakest.name} (limite ${weakest.powerLimitCv} cv): desgaste acelerado.`);
-  const slip=wheelspin(peakPowerCv,tractionCapacity(structure));
+  const slip=wheelspin(peakPowerCv,tractionCapacity(structure,handling));
   if(slip>0)warnings.push(`Potência ${Math.round(slip*100)}% acima da aderência da estrutura: patinação e perda de tempo em pista.`);
  }
  return warnings.join(' ')||'Acerto dentro da faixa estimada. Confira a resistência sob carga.';

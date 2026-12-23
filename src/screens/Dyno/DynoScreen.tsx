@@ -1,3 +1,5 @@
+import {getHandling} from '@/game/sim/handling';
+import {tractionCapacity} from '@/game/sim/stress';
 import {trims,feedback} from '@/game/sim/calibration';
 import {volume,useLevels} from '@/audio/mix';
 import {selected} from '@/game/state/store';
@@ -31,12 +33,14 @@ export function DynoScreen() {
   const sound=level>0;
   const previousLevel=useRef(72);
   function toggle(enable:boolean){if(level)previousLevel.current=level;volume('motor',enable?previousLevel.current:0)}
+  const [paused,setPaused]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [audioError,warn]=useState(false);
   const stop=()=>{audio.current?.stop();audio.current=undefined};
   useEffect(()=>()=>stop(),[]);
   const seed = useAppStore((s) => s.save.seed);
   const research = useAppStore((s) => s.save.research);
   const structure = useAppStore((s) => s.save.structure);
+  const handling=useMemo(()=>getHandling(structure,research),[structure,research]);
   const applyEnduranceWear = useAppStore((s) => s.applyEnduranceWear);
 
   const tune = useAppStore((s) => s.setTuning);
@@ -108,17 +112,19 @@ export function DynoScreen() {
       title="Dinamômetro"
       tags={<Tag tone="red">{busy?'EM TESTE':measured?'MEDIDO':'AGUARDANDO PASSADA'}</Tag>}
       footerLeft="F1 CLASS • DINAMÔMETRO • TELEMETRIA"
-      footerRight="BANCO 03 / PRONTO"
+      footerRight={busy?'BANCO 03 / EM TESTE':'BANCO 03 / PRONTO'}
     >
       <div className="split">
         <div className="stack tight">
           <Panel
             title={`BANCO 03 / ${shortLabel}`}
-            right={<Tag tone="red">{shortLabel}</Tag>}
+            right={<button className="chip" aria-pressed={!paused} onClick={()=>setPaused(!paused)}>
+              {paused?'Ativar animação':'Desativar animação'}
+            </button>}
           >
             <div className="dyno-display">
-              <div className={"dyno-engine-slot "+(busy?"hot":"")} style={{backgroundImage:busy?"radial-gradient(#ec571899, transparent 68%)":"none"}}>
-                <div style={{filter:'drop-shadow(0 0 '+(busy?4+rpm/480:0)+'px #ff672b) brightness('+(busy?1+rpm/48000:1)+')',transition:'filter .6s'}}><EngineSchematic profile={profile}/></div>
+              <div className={"dyno-engine-slot "+(busy?"hot":"")} style={busy?{backgroundImage:'radial-gradient(#ec57183b, transparent 68%)',backgroundSize:'cover'}:undefined}>
+                <EngineSchematic profile={profile} rpm={point?.rpm} boost={boostNow} paused={paused}/>
               </div>
               {!ready&&!busy?<div className="empty-dyno"><b>{broken?'Motor avariado':'Sem medição'}</b><p>{broken?'Revise o carro na garagem.':'Faça uma passada para liberar a telemetria e as curvas.'}</p></div>:
               <div className="dyno-gauge-group">
@@ -160,7 +166,10 @@ export function DynoScreen() {
             <Slider label="Corte de giro" value={profile.redlineRpm} min={7000} max={profile.hardwareRpm} step={100} unit="rpm" onChange={v=>setTuning({redlineRpm:v})}/>
             <small>{profile.cylinders} cilindros • {profile.displacementL*1000/profile.cylinders} cm³ por cilindro • Limite de {profile.hardwareRpm} rpm ({specs.find(s=>s.rpmLimit===profile.hardwareRpm)?.name??'motor'})</small>
             </fieldset>
-            {ready&&<p className="cal-note">{feedback(engine,profile,specs,curve.peakPowerCv,structure)}</p>}
+            {ready&&<div className="bench-report">
+              <strong>Tração estimada • {Math.round(tractionCapacity(structure,handling))} cv</strong>
+              <p>{feedback(engine,profile,specs,curve.peakPowerCv,structure,handling)}</p>
+            </div>}
             {ready&&<div className="perf-summary">
               <div className="perf-cell"><span className="perf-k">POTÊNCIA</span><span className="perf-v gold">{curve.peakPowerCv.toFixed(0)}</span><span className="perf-u">CV</span></div>
               <div className="perf-cell"><span className="perf-k">TORQUE</span><span className="perf-v gold">{curve.peakTorqueNm.toFixed(0)}</span><span className="perf-u">NM</span></div>

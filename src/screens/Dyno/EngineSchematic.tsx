@@ -1,11 +1,15 @@
+import {animateBench} from './animateBench';
 import type {EngineConfig} from '@/game/types';
 import {useEffect,useRef} from 'react';
 import type {EngineProfile} from '@/game/sim/engineProfile';
 import {useAppStore} from '@/game/state/store';
 
 // Top view drawn at native sprite resolution. Ports follow cylinder count.
-export function EngineSchematic({profile:p,preview}:{profile:EngineProfile;preview?:EngineConfig}){
+export function EngineSchematic({profile:p,preview,rpm=0,boost=0,paused=false}:{profile:EngineProfile;preview?:EngineConfig;rpm?:number;boost?:number;paused?:boolean}){
  const ref=useRef<HTMLCanvasElement>(null);
+ const telemetry=useRef({rpm,boost});
+ const running=rpm>0;
+ useEffect(()=>{telemetry.current={rpm,boost}},[rpm,boost]);
  const parts=useAppStore(s=>preview?.parts??s.save.engine.parts);
  const id=(k:string)=>parts[k]?.specId??'';
  const turbo=p.turboCount;
@@ -43,8 +47,8 @@ export function EngineSchematic({profile:p,preview}:{profile:EngineProfile;previ
   for(let y=25;y<94;y+=2)rect(101-(rad>>1),y,rad-5,1,y<43?'#275950':'#293e5a');
   for(let j=0;j<rad-5;j+=4)rect(101-(rad>>1)+j,25,1,69,'#e2f3ff80');
   rect(99-(rad>>1),43,rad,3,'#3e414b');bolt(99,21);bolt(99,97);
-  if(!inline||sign===1){
-   const x=inline?-9:30;
+  if(!inline||sign===1||turbo===2){
+   const x=inline?sign===1?-9:24:30;
    for(let i=0;i<count;i++){
     const y=count===3?34+i*29:29+i*23;
     pipe('M '+x+' '+y+' Q '+(54+i*6)+' '+y+' 64 79',7,copper);
@@ -84,6 +88,7 @@ export function EngineSchematic({profile:p,preview}:{profile:EngineProfile;previ
  plate(103,117,34,14);rect(107,121,25,6,dark);
  for(let i=0;i<7;i++)rect(108+3*i,123,2,3,id('ecu')==='ecu-race'?'#63ddba':'#d4a868');
  c.save();c.translate(inline?96:87,63);c.rotate(-Math.PI/2);c.fillStyle='#fff4d7';c.letterSpacing='0px';c.font='bold 7px monospace';c.fillText(p.layout,-5,0);c.restore();
- },[parts,p]);
- return preview?<canvas ref={ref} width={240} height={146} aria-hidden="true"/>:<div className="motor-sprite"><canvas width={240} height={146} ref={ref} className="engine-schematic" aria-label={label}/><small>{label}</small></div>
+ if(running)return animateBench(c,p,telemetry,paused);
+ },[parts,p,running,paused]);
+ return preview?<canvas ref={ref} width={240} height={146} aria-hidden="true"/>:<div className="motor-sprite"><canvas width={240} height={146} ref={ref} className="engine-schematic" aria-label={label}/><small>{running?p.layout+(paused?' • Corte estático':' • Corte em câmera lenta'):label}</small></div>
 }

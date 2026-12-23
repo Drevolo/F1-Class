@@ -1,3 +1,4 @@
+import {money} from './presentation';
 import {PixelIcon} from './PixelIcon';
 import {Controls} from '@/audio/Controls';
 import {Team} from './Team';
@@ -52,7 +53,7 @@ export function App() {
             Temporada {season.year} / {gp}
           </button>
           <Controls/><Partida/>
-          <span className="topbar-cash">Saldo $ {cash.toLocaleString('pt-BR')}</span>
+          <span className="topbar-cash">Saldo {money(cash)}</span>
         </div>
       </header>
 

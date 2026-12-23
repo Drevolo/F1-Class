@@ -20,7 +20,7 @@ export function CalendarScreen() {
       footerLeft={`F1 CLASS • TEMPORADA ${season.year} • CALENDÁRIO`}
       footerRight={`${season.history.length} / ${season.calendar.length} ETAPAS`}
     >
-      <Panel title="CALENDÁRIO / CAMPEONATO MUNDIAL" right={<Tag tone="navy">{season.year} SEASON</Tag>}>
+      <Panel title="CALENDÁRIO / CAMPEONATO MUNDIAL" right={<Tag tone="navy">TEMPORADA {season.year}</Tag>}>
         <div className="dtable calendar-table">
           <div className="dtable-head cols-calendar">
             <span>#</span><span>GRANDE PRÊMIO</span><span>DIA / PAÍS</span><span>VOLTAS / KM</span><span>STATUS</span>
@@ -43,7 +43,7 @@ export function CalendarScreen() {
                   <path d={routePath(track.id)+'Z'} fill="none" stroke="currentColor" strokeWidth="34"/>
                 </svg>}{track?.name ?? entry.trackId}</span>
                 <span className="muted">{raceDay(entry.round)} • {track?.country ?? '—'}</span>
-                <span className="muted">{track?.laps ?? 0} • {track?.km} km</span>
+                <span className="muted">{track?.laps ?? 0} • {track?.km.toLocaleString('pt-BR')} km</span>
                 <Tag tone={tone}>{label}</Tag>
               </button>
             );

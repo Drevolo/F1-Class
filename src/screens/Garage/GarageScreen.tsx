@@ -6,6 +6,8 @@ import {getEngineProfile} from '@/game/sim';
 import {getInstalledSpecs,wear} from '@/game/state/engine';
 import {money} from '@/app/presentation';
 import {STRUCTURE_SLOTS} from '@/game/types';
+import {ScreenFrame} from '@/ui/ScreenFrame';
+import {Tag} from '@/ui/Tag';
 import {CarTopView} from './CarTopView';
 
 function Profile({d}:{d:Driver}){
@@ -22,8 +24,10 @@ export function GarageScreen(){
  const [proposal,offer]=useState('');
  const [message,show]=useState('');
  const drivers=s.identity.drivers;
- return <div className="paddock">
- <div className="line2"><h2>Garagem • {s.identity.name}</h2><b>{getEngineProfile(s.engine,getInstalledSpecs(s.engine)).label}</b></div>
+ return <ScreenFrame title="Garagem da equipe" eyebrow="PILOTOS / MANUTENÇÃO"
+   tags={<Tag tone="navy">{getEngineProfile(s.engine,getInstalledSpecs(s.engine)).label}</Tag>}
+   footerLeft={`F1 CLASS • TEMPORADA ${s.season.year} • GARAGEM`} footerRight={s.identity.name}>
+ <div className="paddock">
  <div className="bays">{[s.engine,s.secondEngine].map((e,i)=>{
  const d=s.roster.find(r=>r.name===drivers[i]);
  const cost=servicePrice(e,s.structure);
@@ -31,7 +35,7 @@ export function GarageScreen(){
  const worst=parts.reduce((a,b)=>a.damage>b.damage?a:b);
  const worstStructure=STRUCTURE_SLOTS.map(slot=>s.structure.parts[slot]).reduce((a,b)=>a.damage>b.damage?a:b);
  return <article key={i}>
- <header><strong>#{s.identity.numbers[i]}　{d?.name??'Vaga aberta'}</strong><button className="btn btn-primary btn-sm" onClick={()=>{pick(i);offer('');modal.current?.showModal()}}>{d?'Trocar piloto':'Contratar piloto'}</button></header>
+ <header><strong>#{s.identity.numbers[i]} {d?.name??'Vaga aberta'}</strong><button className="btn btn-primary btn-sm" onClick={()=>{pick(i);offer('');modal.current?.showModal()}}>{d?'Trocar piloto':'Contratar piloto'}</button></header>
  <CarTopView number={s.identity.numbers[i]} second={i===1}/>
  {d?<Profile d={d}/>:<div className="bio"><b>Sem piloto contratado</b><p>Compare os perfis e escolha quem vai correr no carro #{s.identity.numbers[i]}.</p></div>}
  <footer><b>{parts.some(p=>p.damage>=1-p.hiddenTolerance)?'Motor avariado':'Desgaste máximo'} • {wear(worst)} • Estrutura {wear(worstStructure)}</b>
@@ -53,5 +57,5 @@ export function GarageScreen(){
  }}>{d.fee>s.team.cash?'Saldo insuficiente':proposal===d.name?'Confirmar contratação':'Contratar'} • {d.fee?money(d.fee):'Sem luvas'}</button></div>
  <Profile d={d}/>
  </section>)}
- </dialog></div>
+ </dialog></div></ScreenFrame>
 }
