@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useAppStore} from '@/game/state/store';
-import {projects,project,activeProjects,capacity,raceDay,reason} from '@/game/data/development';
+import {projects,project,activeProjects,capacity,raceDay,reason,AREAS} from '@/game/data/development';
 import {ScreenFrame} from '@/ui/ScreenFrame';
 import {Panel} from '@/ui/Panel';
 import {Tag} from '@/ui/Tag';
@@ -24,7 +24,7 @@ export function RndScreen(){
  })}</div>
  <p role="status">{msg||'Avance os dias na barra superior. Os projetos continuam após a corrida. Amplie a capacidade em Infraestrutura.'}</p>
  </Panel>
- <div className="toolbar areas">{['Todos','Disponíveis','Mecânica','Combustão','Térmica','Infraestrutura'].map(a=><button key={a} className="chip" aria-pressed={area===a} onClick={()=>set(a)}>{a}</button>)}</div>
+ <div className="toolbar areas">{AREAS.map(a=><button key={a} className="chip" aria-pressed={area===a} onClick={()=>set(a)}>{a}</button>)}</div>
  <div className="labs">{projects.filter(p=>area==='Todos'||p.area===area||(area==='Disponíveis'&&!r[p.id]&&p.needs.every(id=>r[id]?.status==='done'))).map(p=>{
  const state=r[p.id]?.status,req=reason(p,r,team.cash);
  return <section key={p.id} className={'lab '+(state??(req?'closed':'free'))}>

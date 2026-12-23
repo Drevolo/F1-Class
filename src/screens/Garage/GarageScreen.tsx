@@ -25,7 +25,7 @@ export function GarageScreen(){
  <div className="line2"><h2>Garagem • {s.identity.name}</h2><b>{getEngineProfile(s.engine,getInstalledSpecs(s.engine)).label}</b></div>
  <div className="bays">{[s.engine,s.secondEngine].map((e,i)=>{
  const d=s.roster.find(r=>r.name===drivers[i]);
- const cost=servicePrice(e);
+ const cost=servicePrice(e,s.structure);
  const parts=Object.values(e.parts);
  const worst=parts.reduce((a,b)=>a.damage>b.damage?a:b);
  return <article key={i}>

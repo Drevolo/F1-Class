@@ -1,4 +1,4 @@
-import type { EngineConfig } from '../types';
+import type { EngineConfig, StructureConfig } from '../types';
 import { getPartById } from '../data/parts';
 
 import type { SaveGame } from '../state/save';
@@ -45,7 +45,10 @@ export function payment(name: string | undefined, position: number) {
   if(!deal)return 0;
   return deal.base + (position > 0 && position <= deal.target ? deal.bonus : 0);
 }
-export function servicePrice(engine: EngineConfig) {
-  return Math.ceil(Object.values(engine.parts).reduce((cost, part) =>
-    cost + (getPartById(part.specId)?.cost ?? 0) * Math.min(1, part.damage), 0));
+export function servicePrice(engine: EngineConfig, structure?: StructureConfig) {
+  const engineCost = Object.values(engine.parts).reduce((cost, part) =>
+    cost + (getPartById(part.specId)?.cost ?? 0) * Math.min(1, part.damage), 0);
+  const structureCost = structure ? Object.values(structure.parts).reduce((cost, part) =>
+    cost + (getPartById(part.specId)?.cost ?? 0) * Math.min(1, part.damage), 0) : 0;
+  return Math.ceil(engineCost + structureCost);
 }

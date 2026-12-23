@@ -10,12 +10,17 @@ export type PartSlot =
   | 'exhaust'
   | 'ecu'
   | 'chassis'
+  | 'suspension'
+  | 'brakes'
   | 'gearbox'
   | 'clutch'
   | 'tires'
   | 'aero'
   | 'radiator'
   | 'oilPump';
+
+export const STRUCTURE_SLOTS = ['chassis', 'suspension', 'brakes', 'aero'] as const;
+export type StructureSlot = (typeof STRUCTURE_SLOTS)[number];
 
 export type FailureMode =
   | 'piston_melt'
@@ -42,6 +47,12 @@ export interface PartSpec {
   cost: number;
   torqueLimitNm?: number;
   baseWear: number;
+  /** Contribution to cornering grip (% lap time reduction). */
+  gripPct?: number;
+  /** Contribution to tyre preservation (% wear reduction). */
+  wearPct?: number;
+  /** Contribution to chassis stability (% degradation reduction). */
+  stabilityPct?: number;
 }
 
 export interface PartInstance {

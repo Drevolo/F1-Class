@@ -80,7 +80,7 @@ describe('Carreira',()=>{
     expect(game().save.team.cash).toBeLessThan(cash);
   });
   it('cobre o catálogo, compras, compatibilidade dos slots e bloqueios',()=>{
-    expect(new Set(PARTS.map(p=>p.id)).size).toBe(40);
+    expect(new Set(PARTS.map(p=>p.id)).size).toBe(58);
     const previous=game().save.engine.parts.block;
     game().buyPart('block-l4t');
     game().installInventoryPart('head',0);

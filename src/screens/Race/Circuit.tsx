@@ -1,10 +1,11 @@
 import {useEffect,useRef} from 'react';
 import {livery} from '@/art/number';
 import {createRng} from '@/game/sim/rng';
-import {live,board,pitAt,pitExit,type Entry} from '@/game/sim/timing';
+import {pitAt,pitExit,type Entry} from '@/game/sim/timing';
+import {placeCars,type VisualMode} from './layout';
 
 type Paint={id:string;num:number;color:string;name:string};
-type Props={entries:Entry[];cars:Paint[];track:string;clock:number;moving:boolean;phase:string;focus:string;zoom:boolean};
+type Props={entries:Entry[];cars:Paint[];track:string;clock:number;moving:boolean;phase:VisualMode;focus:string;zoom:boolean};
 import {routePath} from '@/game/data/routes';
 import {getTrackById} from '@/game/data/tracks';
 function surface(track:string){
@@ -140,73 +141,18 @@ export function Circuit(props:Props){
     shown=from+(tick-from)*Math.min(1,(now-since)/105);
    }
    phase=mode;
-   const race=mode==='race',quali=mode==='qualifying';
-   const standings=live(entries,race?shown:0),attempts=quali?board(entries,shown):[];
-   const lanes=[Infinity,Infinity];
-   // Hold visual order in a lane until there is room to pass alongside.
-   const previous=new Map(positions);
-   if(race&&previous.size)standings.sort((a,b)=>(previous.get(b.id)?.s??0)-(previous.get(a.id)?.s??0));
-   // When a stop is due, open space in front of the entering car gradually.
-   // Otherwise the compressed field would put it behind the pit entrance.
-   const reserved=new Map<string,number>();
-   const floor=[-Infinity,-Infinity];
-   if(race)for(const t of [...standings].reverse()){
-    if(t.complete||t.inPit)continue;
-    const lane=previous.get(t.id)?.lane??t.index%2;
-    if(t.now.pit&&t.progress<pitAt&&t.progress>pitAt-.25){
-     const lead=distance(t.done+t.progress)-360*(1-ease((t.progress-pitAt+.25)/.25));
-     floor[lane]=Math.max(floor[lane],lead);
-     // A car crossing from the inside needs a gap in the outside file too.
-     if(lane===0)floor[1]=Math.max(floor[1],lead+32);
-    }
-    reserved.set(t.id,floor[lane]);
-    floor[lane]+=32;
-   }
-   const list=standings.map(t=>{
-    const e=entries[t.index],d=attempts.find(q=>q.id===t.id);
-    const p=d?d.progress:t.progress;
-    const hide=t.out||!!(d&&(d.count===3||shown<e.start));
-    const old=previous.get(t.id);
-    let lane=old?.lane??t.index%2;
+   const race=mode==='race';
+   const grid=race?1-ease(shown/46):1;
+   const list=placeCars(entries,shown,positions,distance,mode).map(t=>{
+    const e=entries[t.index];
+    const {s,side,p,hide}=t;
     const stall=e.stall??.86;
     const pit=race&&t.inPit;
-    const approach=race&&t.now.pit>0&&!t.complete?ease((p-pitAt+.12)/.12)*(1-ease((p-pitExit)/.035)):0;
-    // Preserve the staggered grid, accounting for the delay already in live().
-    const start=14+16*t.index;
-    const initial=distance(-(e.times[0].delay??0)/(e.times[0].lapTime-e.times[0].pit-(e.times[0].delay??0)));
-    const grid=race?1-ease(shown/46):1;
-    const target=d?distance(d.count+p):race?distance(t.done+p)-grid*(start+initial):-start;
-    let s=target;
-    if(race&&!hide&&!pit){
-     if(old&&!Number.isFinite(reserved.get(t.id))&&target>lanes[lane]-17&&approach===0&&lanes[1-lane]>target+36&&
-        !standings.some(other=>{
-         const o=previous.get(other.id);
-         return o&&o.lane!==lane&&Math.abs(old.s-o.s)<45;
-        }))lane=1-lane;
-     const gap=31+grid;
-     s=Math.min(Math.max(target,reserved.get(t.id)??-Infinity),lanes[lane]-gap);
-     // A timing-order change can alter the gap instantly. Bound catch-up
-     // by distance travelled and never displace a moving car backwards.
-     if(old){
-      const step=Math.max(0,target-old.target);
-      const advance=Math.min(s,old.s+step*1.8);
-      s=Math.max(old.s,advance,Math.min(lanes[lane]-gap,old.s+step*.72));
-     }
-     lanes[lane]=s;
-     if(lane===0&&approach>0&&p<pitAt)lanes[1]=Math.min(lanes[1],s+360*(1-approach));
-    }
-    const shift=old?Math.max(0,s-old.s)/45:1;
-    const side=old?Math.max(old.side-shift,Math.min(lane,old.side+shift)):lane;
-    positions.set(t.id,{s,target,lane,side});
     const a=at(s-10),b=at(s+10),pos=at(s);
     let angle=Math.atan2(b.y-a.y,b.x-a.x);
     const offset=(2*side-1)*(8+grid);
     if(pit){
      const ramp=Math.min(1,(p-pitAt)/.016,(pitExit-p)/.016);
-     if(ramp<.58){
-      lanes[1]=Math.min(lanes[1],s);
-      if(lane===0&&ramp<.3)lanes[0]=Math.min(lanes[0],s);
-     }
      const park=ease(1-Math.abs(p-stall)/.006);
      pos.y+=59*ramp+22*park+offset*(1-ramp);
      angle=(p<stall?1:-1)*.88*ease(ramp*5)*ease((1-ramp)*5);

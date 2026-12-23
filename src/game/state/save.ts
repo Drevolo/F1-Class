@@ -10,11 +10,12 @@ import type { Session } from '../sim/race';
 import { getPartById } from '../data/parts';
 import { getTrackById } from '../data/tracks';
 import { createPartInstance, DEFAULT_ENGINE_SLOTS } from './engine';
-import type { EngineConfig, PartInstance, SeasonState, TeamEconomy } from '@/game/types';
-import { createDefaultEngine } from './engine';
+import type { EngineConfig, PartInstance, SeasonState, StructureConfig, TeamEconomy } from '@/game/types';
+import { STRUCTURE_SLOTS } from '@/game/types';
+import { createDefaultEngine, createDefaultStructure } from './engine';
 import { createDefaultCalendar } from './calendar';
 
-export const SAVE_SCHEMA_VERSION = 7;
+export const SAVE_SCHEMA_VERSION = 8;
 
 export interface ResearchSaveProgress {
   status: 'active' | 'done';
@@ -34,6 +35,7 @@ export interface SaveGame {
   team: TeamEconomy;
   season: SeasonState;
   engine: EngineConfig;
+  structure: StructureConfig;
   inventory: PartInstance[];
   purchaseCount: number;
   research: Record<string, ResearchSaveProgress>;
@@ -61,7 +63,9 @@ export function migrate(save: unknown): SaveGame {
   if (version === 3) {
     return validateSave({ ...record, schemaVersion: SAVE_SCHEMA_VERSION, research: defaultResearch() });
   }
-  if(version === 4 || version === 5 || version === 6) return validateSave({...record,schemaVersion:SAVE_SCHEMA_VERSION});
+  if(version === 4 || version === 5 || version === 6 || version === 7) {
+    return validateSave({...record,schemaVersion:SAVE_SCHEMA_VERSION,structure:createDefaultStructure()});
+  }
   if (version === SAVE_SCHEMA_VERSION) return validateSave(record);
   if (version === undefined) throw new Error('Save inválido: schemaVersion ausente.');
   throw new Error(`Save incompatível: schemaVersion ${String(version)} não suportado.`);
@@ -100,9 +104,10 @@ function validateSave(record: Record<string, unknown>): SaveGame {
   const identity:Identity={...defaultIdentity(),manager:'Chefe de equipe',drivers:['M. Leitner','T. Bianchi'],...(record.identity as Partial<Identity>)};
   const day=Number(record.day ?? (record.session?raceDay(season.round):Math.max(1,raceDay(season.round-1)+1)));
   const session = record.session as Session | undefined;
-  const validPart = (part: PartInstance) => part && typeof part.specId === 'string'
-    && [part.damage, part.totalLaps, part.hiddenTolerance, part.quality].every(Number.isFinite)
-    && part.damage >= 0 && part.totalLaps >= 0 && part.quality > 0;
+  const validPart = (part: unknown): part is PartInstance => !!part && typeof part === 'object'
+    && typeof (part as PartInstance).specId === 'string'
+    && [(part as PartInstance).damage, (part as PartInstance).totalLaps, (part as PartInstance).hiddenTolerance, (part as PartInstance).quality].every(Number.isFinite)
+    && (part as PartInstance).damage >= 0 && (part as PartInstance).totalLaps >= 0 && (part as PartInstance).quality > 0;
   const check = (ok: boolean) => { if (!ok) throw new Error('Save inválido ou incompleto.'); };
   check(Array.isArray(identity.numbers)&&identity.numbers.length===2&&identity.numbers[0]!==identity.numbers[1]&&identity.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=99));
   check(typeof identity.manager==='string'&&identity.manager.length<=40);
@@ -187,6 +192,13 @@ function validateSave(record: Record<string, unknown>): SaveGame {
   check(DEFAULT_ENGINE_SLOTS.every(slot=>engine.parts[slot].specId===secondEngine.parts[slot].specId));
   check(!session||identity.drivers.every(n=>roster.some(d=>d.name===n)));
   const research = sanitizeResearch(record.research);
+  const basicStructure = createDefaultStructure();
+  const rawStructure = (record.structure as Partial<StructureConfig> | undefined)?.parts;
+  const structure = { parts: { ...basicStructure.parts } };
+  for (const slot of STRUCTURE_SLOTS) {
+    const part = rawStructure?.[slot];
+    if (validPart(part) && getPartById(part.specId)?.slot === slot) structure.parts[slot] = { ...part };
+  }
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     identity,day,secondEngine,roster,
@@ -197,6 +209,7 @@ function validateSave(record: Record<string, unknown>): SaveGame {
     team,
     season,
     engine: record.engine as EngineConfig,
+    structure,
     inventory,
     purchaseCount: typeof record.purchaseCount === 'number' ? record.purchaseCount : 0,
     research,
@@ -225,6 +238,7 @@ export function createDefaultSave(seed: number): SaveGame {
     team: { teamId: 'player', cash: 500000, sponsorsIncome: 0, salaries: 0, partsCost: 0, prizeMoney: 0 },
     season: defaultSeason(),
     engine: createDefaultEngine(),
+    structure: createDefaultStructure(),
     inventory: [],
     purchaseCount: 0,
     research: defaultResearch(),

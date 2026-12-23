@@ -11,6 +11,7 @@ import type {SaveGame} from '../state/save';
 import rules from '../data/rules.json';
 import {payment,payrollBreakdown,prizes} from './economy';
 import {raceDay} from '../data/development';
+import {getHandling, NEUTRAL_HANDLING} from './handling';
 
 export const plan=(start:Strategy['start']='médio'):Strategy=>({start,stops:{},pace:{}});
 const points=[9,6,4,3,2,1,0];
@@ -19,16 +20,16 @@ export function simulateTeam(s:SaveGame,a:Strategy,b:Strategy){
  const {season,research}=s;
  const track=getTrackById(season.calendar[season.round-1].trackId)!;
  const seed=s.seed+track.laps+season.round;
- const perks={pit:research.crew?.status==='done'?2:0,life:research.rubber?.status==='done'?1.1:1};
+ const handling=getHandling(s.structure,research);
  const fieldCars=[...[s.engine,s.secondEngine].map((engine,i)=>({
-   id:ids[i],engine,research,...perks,driver:s.roster.find(d=>d.name===s.identity.drivers[i]),
+   id:ids[i],engine,research,handling,driver:s.roster.find(d=>d.name===s.identity.drivers[i]),
    team:s.identity.name,color:s.identity.color,strategy:i?b:a
- })),...field(s.seed,season.round,track.laps,season.year)];
+ })),...field(s.seed,season.round,track.laps,season.year).map(f=>({...f,handling:{...NEUTRAL_HANDLING,pitSeconds:f.pit,tyreLife:f.life}}))];
  const configs=fieldCars.map(f=>{
    const specs=getEffectiveInstalledSpecs(f.engine,f.research);
    const profile=getEngineProfile(f.engine,specs);
    const curve=getDynoCurve(f.engine,specs,rules);
-   return {...f,specs,profile,power:curve.peakPowerCv,options:{driver:f.driver,pit:f.pit,life:f.life}};
+   return {...f,specs,profile,power:curve.peakPowerCv,options:{driver:f.driver,handling:f.handling}};
  });
  const simulate=(i:number,laps:number)=>{
    const c=configs[i];

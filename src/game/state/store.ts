@@ -7,7 +7,7 @@ import { create } from 'zustand';
 import { createDefaultSave, deserialize, serialize, type SaveGame } from './save';
 import { createPurchasedPartInstance } from './engine';
 import { getPartById } from '@/game/data/parts';
-import type { PartInstance } from '@/game/types';
+import { STRUCTURE_SLOTS, type PartInstance } from '@/game/types';
 
 export type ScreenId =
   | 'dashboard' | 'workshop' | 'dyno' | 'garage' | 'rnd' | 'calendar' | 'race' | 'standings' | 'finance';
@@ -74,10 +74,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
   }),
   resetEngineWear: target => {
     const {save} = get(); const car=target??get().car;
-    const cost = servicePrice(save[car]);
+    const cost = servicePrice(save[car], save.structure);
     if (cost > save.team.cash) return false;
     const parts = Object.fromEntries(Object.entries(save[car].parts).map(([k,p])=>[k,{...p,damage:0,totalLaps:0}]));
-    set({save:{...save,[car]:{...save[car],parts},team:{...save.team,cash:save.team.cash-cost,partsCost:save.team.partsCost+cost}}});
+    const structure = {parts:Object.fromEntries(Object.entries(save.structure.parts).map(([k,p])=>[k,{...p,damage:0,totalLaps:0}])) as typeof save.structure.parts};
+    set({save:{...save,[car]:{...save[car],parts},structure,team:{...save.team,cash:save.team.cash-cost,partsCost:save.team.partsCost+cost}}});
     return true;
   },
   buyPart: (specId: string) => {
@@ -104,6 +105,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
       const inv = [...state.save.inventory];
       const part = inv[inventoryIndex];
       if (!part || getPartById(part.specId)?.slot !== slot) return state;
+      if ((STRUCTURE_SLOTS as readonly string[]).includes(slot)) {
+        inv.splice(inventoryIndex, 1);
+        inv.push(state.save.structure.parts[slot as (typeof STRUCTURE_SLOTS)[number]]);
+        return {save:{...state.save,inventory:inv,structure:{parts:{...state.save.structure.parts,[slot]:{...part}}}}};
+      }
       const {engine,secondEngine}=state.save;
       if(compatibility(part.specId,engine.parts.block.specId)||part.damage>=1-part.hiddenTolerance)return state;
       inv.splice(inventoryIndex,1);

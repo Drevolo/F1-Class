@@ -1,6 +1,7 @@
 import {trims} from '../sim/calibration';
 import {getEngineProfile} from '../sim/engineProfile';
-import type { EngineConfig, PartInstance, PartSpec } from '@/game/types';
+import type { EngineConfig, PartInstance, PartSpec, StructureConfig } from '@/game/types';
+import { STRUCTURE_SLOTS } from '@/game/types';
 import { PARTS } from '@/game/data/parts';
 import { createRng, randRange } from '@/game/sim/rng';
 import { applyResearchBonuses, type ResearchProgress } from '@/game/data/research';
@@ -23,15 +24,23 @@ export const DEFAULT_ENGINE_SLOTS = [
 const DEFAULT_PART_IDS: Record<(typeof DEFAULT_ENGINE_SLOTS)[number], string> = {
   block: 'block-v6t',
   head: 'head-v6t-stock',
-  pistons: 'pistons-forged',
+  pistons: 'pistons-cast',
   crankshaft: 'crank-stock',
-  intake: 'intake-injection-t',
-  turbo: 'turbo-single',
-  exhaust: 'exhaust-race',
+  intake: 'intake-mech-t',
+  turbo: 'turbo-stock',
+  exhaust: 'exhaust-stock',
   ecu: 'ecu-stock',
   radiator: 'radiator-std',
   oilPump: 'oil-stock',
   gearbox: 'gearbox-5',
+};
+
+// Basic 1985 structural kit: no P&D required, no handling bonus.
+const DEFAULT_STRUCTURE_IDS: Record<(typeof STRUCTURE_SLOTS)[number], string> = {
+  chassis: 'chassis-tub-steel',
+  suspension: 'susp-steel',
+  brakes: 'brakes-iron',
+  aero: 'aero-basic',
 };
 
 export function createPartInstance(specId: string): PartInstance {
@@ -59,9 +68,33 @@ export function createDefaultEngine(): EngineConfig {
     parts,
     afr: 12.2,
     advanceDeg: 26,
-    boostTarget: 1.8,
-    redlineRpm: 9800,
+    boostTarget: 1.4,
+    redlineRpm: 9200,
   };
+}
+
+export function createDefaultStructure(): StructureConfig {
+  const parts = {} as Record<(typeof STRUCTURE_SLOTS)[number], PartInstance>;
+  for (const slot of STRUCTURE_SLOTS) parts[slot] = createPartInstance(DEFAULT_STRUCTURE_IDS[slot]);
+  return { parts };
+}
+
+export function getInstalledStructureSpecs(structure: StructureConfig): PartSpec[] {
+  const specs: PartSpec[] = [];
+  for (const slot of STRUCTURE_SLOTS) {
+    const inst = structure.parts[slot];
+    const spec = inst && PARTS.find((p) => p.id === inst.specId);
+    if (spec) specs.push(spec);
+  }
+  return specs;
+}
+
+/** Installed structure specs with completed P&D bonuses applied. */
+export function getEffectiveStructureSpecs(
+  structure: StructureConfig,
+  research: Record<string, ResearchProgress>,
+): PartSpec[] {
+  return applyResearchBonuses(getInstalledStructureSpecs(structure), research);
 }
 
 export function getInstalledSpecs(engine: EngineConfig): PartSpec[] {
@@ -96,7 +129,7 @@ export function adapt(engine:EngineConfig,block:string){
  const head=na?'head-v8na-sport':block==='block-v6t'?'head-v6t-stock':'head-l4t-road';
  const replacements:Record<string,string>={block,head};
  if(na||parts.turbo.specId==='turbo-none'||compatibility(parts.intake.specId,block)){
-   replacements.turbo=na?'turbo-none':'turbo-single';
+   replacements.turbo=na?'turbo-none':'turbo-stock';
    replacements.intake=na?'intake-carbs-na':'intake-injection-t';
  }
  for(const [slot,id] of Object.entries(replacements))if(parts[slot].specId!==id)parts[slot]=createPartInstance(id);

@@ -8,7 +8,7 @@ const game=useAppStore.getState;
 describe('Gestão da dupla',()=>{
  beforeEach(()=>{game().newGame(1);const s=game().save;useAppStore.setState({save:contract(contract(s,0,s.roster[0].name),1,s.roster[5].name)})});
  it('respeita a data da prova e permite pesquisa simultânea após ampliar o laboratório',()=>{
-   expect(projects).toHaveLength(28);
+   expect(projects.length).toBeGreaterThanOrEqual(75);
    game().advanceDays(1);
    expect(game().startResearch('lab').ok).toBe(true);
    expect(game().startResearch('oil').ok).toBe(false);

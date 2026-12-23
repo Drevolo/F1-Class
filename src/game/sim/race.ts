@@ -10,6 +10,7 @@ import { createInitialEngineState, stepThermal } from './thermal';
 
 import type { TrackData } from '@/game/data/tracks';
 import { effectiveBoostAtRpm, getEngineProfile } from './engineProfile';
+import { NEUTRAL_HANDLING, type HandlingProfile } from './handling';
 
 export type Tyre = 'macio' | 'médio' | 'duro';
 export type Pace = 'poupar' | 'normal' | 'atacar';
@@ -67,8 +68,13 @@ export function runRace(
   track: TrackData,
   seed: number,
   strategy: Strategy = { start: 'médio', stops: {}, pace: {} },
-  perks:{pit:number;life:number;driver?:import('../state/drivers').Driver}={pit:0,life:1},
+  perks:{pit?:number;life?:number;driver?:import('../state/drivers').Driver;handling?:HandlingProfile}={},
 ): RaceResult {
+  const handling: HandlingProfile = perks.handling ?? {
+    ...NEUTRAL_HANDLING,
+    pitSeconds: perks.pit ?? 0,
+    tyreLife: perks.life ?? 1,
+  };
   const pitRng = createRng(seed);
 
   let tyre = strategy.start;
@@ -101,7 +107,8 @@ export function runRace(
   const d=perks.driver;
   const delta=d?(d.kg-70)*.03+(85-d.skill)*.037+(75-d.morale)*.009+[-.32,.14,-.3*track.stress,0][d.style]:0;
   const preservation=d?[.88,1.16,1,1.05][d.style]:1;
-  const lapBase = delta+(track.km/5)**0.78 * (1.3 - track.stress*.4) * lapTimeFor(power, track.stress, rules.race.baseLapSeconds, profile.layout);
+  const lapBase = (delta+(track.km/5)**0.78 * (1.3 - track.stress*.4) * lapTimeFor(power, track.stress, rules.race.baseLapSeconds, profile.layout))
+    * (1 - handling.gripPct / 100);
 
   // A single qualifying flyer sets grid order and the start delay.
   const condition = Math.max(0, ...Object.values(parts).map(p=>p.damage));
@@ -115,10 +122,10 @@ export function runRace(
     const boost = (0.47 + track.stress * 0.24) * load * effectiveBoostAtRpm(config.boostTarget, profile.boostCap, rpm, profile.fullBoostRpm, profile.aspiration);
     const change = strategy.stops[lap];
     const variation=pitRng();
-    const pitSeconds = change ? r2(16 - perks.pit + variation * 5) : 0;
+    const pitSeconds = change ? r2(16 - handling.pitSeconds + variation * 5) : 0;
 
     const compound = compounds[tyre];
-    wear += load * load * (0.85 + track.stress * 0.2) * (track.km/5)**0.55 / (compound.life*perks.life*preservation);
+    wear += load * load * (0.85 + track.stress * 0.2) * (track.km/5)**0.55 / (compound.life*handling.tyreLife*preservation*(1 + handling.wearPct / 100));
     const powerFactor = thermalLoad(profile,rpm,boost);
     const burn=targets(profile,rpm,boost);
     const knock = computeKnock({
@@ -137,9 +144,10 @@ export function runRace(
 
     const fail = stepDamage(parts, specs, curve.peakTorqueNm * load, rpm, boost, state, knock.knockLevel, rules, factorHistory, warnings, lap, profile.redlineRpm);
     const maxDamage = Math.max(0, ...Object.values(parts).map((p) => p.damage));
-    const degradation = 1.7 * wear ** 2 + Math.max(0, wear - 0.9) * 10;
+    const stability = 1 - handling.stabilityPct / 100;
+    const degradation = (1.7 * wear ** 2 + Math.max(0, wear - 0.9) * 10) * (0.5 + 0.5 * stability);
     const traffic = lap === 1 ? (startPosition-1)*0.55 : 0;
-    const lapTimeSec = traffic + lapBase * (1 + maxDamage * 0.08) + compound.delta + degradation
+    const lapTimeSec = traffic + lapBase * (1 + maxDamage * 0.08 * (0.5 + 0.5 * stability)) + compound.delta + degradation
       + (pace === 'poupar' ? 1.35 : pace === 'atacar' ? -0.85 : 0) + pitSeconds;
     totalTimeSec += lapTimeSec;
 

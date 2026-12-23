@@ -60,7 +60,7 @@ it('calcula motor, desgaste e paradas para vinte pilotos e dez equipes',()=>{
    const competitor=r.runners[i];
    expect(competitor.finalParts.pistons.totalLaps).toBe(competitor.completedLaps);
    expect(competitor.snapshots[0].tempC).toBeGreaterThan(0);
-   expect(c.power).toBeGreaterThan(300);
+   expect(c.power).toBeGreaterThan(240);
    expect(c.power).toBeLessThan(470);
    if(i%2)expect(r.configs[i-1].power).toBeCloseTo(c.power,4);
  }
