@@ -100,7 +100,11 @@ progress{accent-color:#e2a400;width:100%}
 .tuning .slider-input{appearance:none;display:block;height:18px;background:transparent center/100% 4px no-repeat;cursor:pointer;margin:0}
 .tuning .slider-input::-webkit-slider-thumb{appearance:none;background:#fff9ec;border:3px solid #28558e;border-radius:50%;width:14px;height:14px;box-shadow:0 1px 3px #0004}
 .tuning .slider-input::-moz-range-thumb{background:#fff9ec;border:3px solid #28558e;border-radius:50%;width:9px;height:9px}
-.tuning .slider-row{margin:0}.tuning .slider-value{font-size:12px;color:#254d90}.tuning .slider-label{font-size:11px;letter-spacing:.4px}
+.tuning .slider-row{margin:0}.tuning .slider-value{font-size:12px;color:#254d90;min-width:62px;text-align:center}.tuning .slider-label{font-size:11px;letter-spacing:.4px}
+.tuning .slider-controls{display:inline-flex;align-items:center;gap:5px}
+.tuning .slider-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;padding:0;border:1.5px solid #28558e;border-radius:4px;background:#fff9ec;color:#1c2436;font:900 13px/1 var(--font-mono);cursor:pointer}
+.tuning .slider-btn:hover:not(:disabled){background:#ffe394}
+.tuning .slider-btn:disabled{opacity:.35;cursor:default}
 @media(max-width:760px){.paddock .bays{grid-template-columns:1fr}.career-head img{width:30%}.choose-model canvas{image-rendering:pixelated;height:52px}.choose-model button{padding:3px;font-size:11px}}
 .paddock{width:100%;max-width:1120px}.archive.welcome[open]{gap:11px}.welcome .career-head img{height:100px;object-fit:contain}.archive .story strong{color:#183d7b}.archive .story span{overflow-wrap:anywhere}.paddock .bays article{min-width:0}.archive .edit-team .choose-model{grid-row:3;grid-column:1/-1}
 .topbar .mixer-button{background:#303c53;color:#ffdf78;border-color:#71819b}
