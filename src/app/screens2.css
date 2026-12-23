@@ -131,7 +131,7 @@
 .team-pos.leader { background: var(--brass); }
 .team-name { font-family: var(--font-display); font-size: 10px; font-weight: 800; color: var(--ink); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-pts { font-family: var(--font-mono); font-size: 10px; font-weight: 900; color: var(--red); }
-.season-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--navy); border-radius: 5px; }
+.season-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--navy); border-radius: 5px; }
 .season-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 70px; gap: 1px; }
 .season-k { font-family: var(--font-mono); font-size: 8px; font-weight: 700; color: #B7BEC9; text-transform: uppercase; }
 .season-v { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: var(--brass); line-height: 1; }

@@ -18,6 +18,7 @@ export interface RaceResultRecord {
   position: number; // 0 = DNF
   points: number;
   prizeMoney: number;
+  championBonus?: number;
   totalTimeSec: number;
   failed: boolean;
   income?: number;

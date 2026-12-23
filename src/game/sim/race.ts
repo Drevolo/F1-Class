@@ -1,6 +1,8 @@
 import {thermalLoad,targets} from './calibration';
 import {getDynoCurve} from './dyno';
-import type { EngineConfig, EngineState, PartInstance, PartSpec, FailureReport } from '@/game/types';
+import type { EngineConfig, EngineState, PartInstance, PartSpec, FailureReport, StructureConfig } from '@/game/types';
+import { STRUCTURE_SLOTS } from '@/game/types';
+import { getPartById } from '@/game/data/parts';
 import { applyWear, type DamageFactors } from './damage';
 import { buildFailureReport, type FailureContext } from './failure';
 import { computeKnock } from './knock';
@@ -11,6 +13,7 @@ import { createInitialEngineState, stepThermal } from './thermal';
 import type { TrackData } from '@/game/data/tracks';
 import { effectiveBoostAtRpm, getEngineProfile } from './engineProfile';
 import { NEUTRAL_HANDLING, type HandlingProfile } from './handling';
+import { powerOverstress, tractionCapacity, wheelspin } from './stress';
 
 export type Tyre = 'macio' | 'médio' | 'duro';
 export type Pace = 'poupar' | 'normal' | 'atacar';
@@ -58,6 +61,7 @@ export interface RaceResult {
   failureReport?: FailureReport;
   snapshots: RaceLapSnapshot[];
   finalParts: Record<string, PartInstance>;
+  finalStructure?: StructureConfig;
   position: number;
 }
 
@@ -68,7 +72,7 @@ export function runRace(
   track: TrackData,
   seed: number,
   strategy: Strategy = { start: 'médio', stops: {}, pace: {} },
-  perks:{pit?:number;life?:number;driver?:import('../state/drivers').Driver;handling?:HandlingProfile}={},
+  perks:{pit?:number;life?:number;driver?:import('../state/drivers').Driver;handling?:HandlingProfile;structure?:StructureConfig}={},
 ): RaceResult {
   const handling: HandlingProfile = perks.handling ?? {
     ...NEUTRAL_HANDLING,
@@ -93,6 +97,7 @@ export function runRace(
 
   let state: EngineState = { ...createInitialEngineState(rules.thermal), tempC: track.baseTempC + 65 };
   const parts = cloneParts(config.parts);
+  const structure = perks.structure ? { parts: cloneParts(perks.structure.parts) as StructureConfig['parts'] } : undefined;
   const snapshots: RaceLapSnapshot[] = [];
   const factorHistory: Record<string, DamageFactors[]> = {};
   const warnings: string[] = [];
@@ -108,11 +113,15 @@ export function runRace(
   const delta=d?(d.kg-70)*.03+(85-d.skill)*.037+(75-d.morale)*.009+[-.32,.14,-.3*track.stress,0][d.style]:0;
   const preservation=d?[.88,1.16,1,1.05][d.style]:1;
   const lapBase = (delta+(track.km/5)**0.78 * (1.3 - track.stress*.4) * lapTimeFor(power, track.stress, rules.race.baseLapSeconds, profile.layout))
-    * (1 - handling.gripPct / 100);
+    * (1 - handling.gripPct / 200);
+  // Power beyond what the chassis, tyres and aero can transmit becomes wheelspin,
+  // burning rubber and costing lap time instead of making the car faster.
+  const slip = wheelspin(curve.peakPowerCv, tractionCapacity(structure, handling));
+  const slipPenalty = Math.pow(slip, 1.35) * (3.5 + track.stress * 2) * (lapBase / 100);
 
   // A single qualifying flyer sets grid order and the start delay.
   const condition = Math.max(0, ...Object.values(parts).map(p=>p.damage));
-  const qualifyingTime = lapBase * (1 + condition*0.08) + compounds.macio.delta - 0.85;
+  const qualifyingTime = lapBase * (1 + condition*0.08) + slipPenalty + compounds.macio.delta - 0.85;
   const startPosition=1; // The field simulation sets grid positions once all cars have run.
   for (let lap = 1; lap <= laps; lap += 1) {
     pace = strategy.pace[lap] ?? pace;
@@ -142,13 +151,25 @@ export function runRace(
     state = { ...state, knockLevel: knock.knockLevel };
     collectWarnings(warnings, lap, knock.knockLevel, state, tempMaxC);
 
-    const fail = stepDamage(parts, specs, curve.peakTorqueNm * load, rpm, boost, state, knock.knockLevel, rules, factorHistory, warnings, lap, profile.redlineRpm);
+    const fail = stepDamage(parts, specs, curve.peakTorqueNm * load, rpm, boost, state, knock.knockLevel, rules, factorHistory, warnings, lap, profile.redlineRpm, curve.peakPowerCv);
     const maxDamage = Math.max(0, ...Object.values(parts).map((p) => p.damage));
+    if (structure) {
+      const stressFactor = 0.65 + track.stress * 0.8;
+      for (const slot of STRUCTURE_SLOTS) {
+        const part = structure.parts[slot];
+        const spec = getPartById(part.specId);
+        if (!spec) continue;
+        const overstress = powerOverstress(curve.peakPowerCv, spec);
+        const delta = spec.baseWear * stressFactor * load * (1 + maxDamage * 0.3 + 2.5 * Math.pow(overstress, 1.5)) / Math.max(0.5, part.quality);
+        structure.parts[slot] = { ...part, damage: Math.min(1.5, part.damage + delta), totalLaps: part.totalLaps + 1 };
+      }
+    }
     const stability = 1 - handling.stabilityPct / 100;
-    const degradation = (1.7 * wear ** 2 + Math.max(0, wear - 0.9) * 10) * (0.5 + 0.5 * stability);
+    const structureDamage = structure ? Math.max(0, ...STRUCTURE_SLOTS.map(slot => structure.parts[slot].damage)) : 0;
+    const degradation = (1.7 * wear ** 2 + Math.max(0, wear - 0.9) * 10) * (0.5 + 0.5 * stability) * (1 + slip * 1.2);
     const traffic = lap === 1 ? (startPosition-1)*0.55 : 0;
-    const lapTimeSec = traffic + lapBase * (1 + maxDamage * 0.08 * (0.5 + 0.5 * stability)) + compound.delta + degradation
-      + (pace === 'poupar' ? 1.35 : pace === 'atacar' ? -0.85 : 0) + pitSeconds;
+    const lapTimeSec = traffic + lapBase * (1 + (maxDamage * 0.08 + structureDamage * 0.12) * (0.5 + 0.5 * stability)) + compound.delta + degradation
+      + slipPenalty + (pace === 'poupar' ? 1.35 : pace === 'atacar' ? -0.85 : 0) + pitSeconds;
     totalTimeSec += lapTimeSec;
 
     const position=1;
@@ -162,12 +183,12 @@ export function runRace(
 
     if (fail) {
       const report = buildFailureReport(fail);
-      return { gridPosition:startPosition, qualifyingTime, trackId: track.id, completedLaps: lap, totalLaps: laps, totalTimeSec: r2(totalTimeSec), failed: true, failureReport: report, snapshots, finalParts: parts, position: 0 };
+      return { gridPosition:startPosition, qualifyingTime, trackId: track.id, completedLaps: lap, totalLaps: laps, totalTimeSec: r2(totalTimeSec), failed: true, failureReport: report, snapshots, finalParts: parts, finalStructure: structure, position: 0 };
     }
   }
 
   const position = snapshots[snapshots.length - 1].position;
-  return { gridPosition:startPosition, qualifyingTime, trackId: track.id, completedLaps: laps, totalLaps: laps, totalTimeSec: r2(totalTimeSec), failed: false, snapshots, finalParts: parts, position };
+  return { gridPosition:startPosition, qualifyingTime, trackId: track.id, completedLaps: laps, totalLaps: laps, totalTimeSec: r2(totalTimeSec), failed: false, snapshots, finalParts: parts, finalStructure: structure, position };
 }
 
 export function lapTimeFor(power: number, stress: number, baseLapSeconds: number, layout: string): number {
@@ -179,14 +200,15 @@ export function lapTimeFor(power: number, stress: number, baseLapSeconds: number
 
 function stepDamage(
   parts: Record<string, PartInstance>, specs: PartSpec[], torque: number, rpm: number, boostBar: number,
-  state: EngineState, knockLevel: number, rules: Rules, history: Record<string, DamageFactors[]>, warnings: string[], lap: number, redlineRpm: number,
+  state: EngineState, knockLevel: number, rules: Rules, history: Record<string, DamageFactors[]>, warnings: string[], lap: number, redlineRpm: number, peakPowerCv: number,
 ): FailureContext | null {
   let ctx: FailureContext | null = null;
   for (const spec of specs) {
     const part = parts[spec.slot];
     if (!part) continue;
     const equivalentRpm = spec.torqueLimitNm ? spec.rpmLimit * torque / spec.torqueLimitNm : rpm;
-    const res = applyWear({ part, spec, rpm:equivalentRpm, boostBar, tempC: state.tempC, coolantC:state.tempC, knockLevel, rules: rules.damage });
+    const res = applyWear({ part, spec, rpm:equivalentRpm, boostBar, tempC: state.tempC, coolantC:state.tempC, knockLevel,
+      overstress: powerOverstress(peakPowerCv, spec), rules: rules.damage });
     parts[spec.slot] = res.part;
     const arr = history[spec.id] ?? (history[spec.id] = []);
     arr.push(res.factors);

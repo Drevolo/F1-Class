@@ -1,6 +1,9 @@
 import type {EngineProfile} from './engineProfile';
-import type {EngineConfig,PartSpec} from '../types';
+import type {EngineConfig,PartSpec,StructureConfig} from '../types';
+import {STRUCTURE_SLOTS} from '../types';
+import {getPartById} from '../data/parts';
 import {clamp} from './clamp';
+import {powerOverstress,tractionCapacity,wheelspin} from './stress';
 
 // Fictional 1985 engine families. These parameters are for game balance.
 export function targets(p:EngineProfile,rpm:number,bar:number){
@@ -26,7 +29,7 @@ export function thermalLoad(p:EngineProfile,rpm:number,bar:number){
  const load=p.aspiration==='turbo'?.76+.12*bar:1;
  return clamp(rpm/p.hardwareRpm*load*(p.cylinders===4?1.04:1),.2,1.3);
 }
-export function feedback(c:EngineConfig,p:EngineProfile,specs:PartSpec[]){
+export function feedback(c:EngineConfig,p:EngineProfile,specs:PartSpec[],peakPowerCv?:number,structure?:StructureConfig){
  const boost=Math.min(c.boostTarget,p.boostCap),t=targets(p,p.redlineRpm,boost);
  const piston=specs.find(s=>s.slot==='pistons');
  const warnings:string[]=[];
@@ -35,5 +38,13 @@ export function feedback(c:EngineConfig,p:EngineProfile,specs:PartSpec[]){
  if(c.afr<t.afr-.65)warnings.push('Mistura rica. A combustão perde eficiência.');
  if(c.advanceDeg>t.spark+1.5)warnings.push('Avanço excessivo. Risco de detonação.');
  if(c.advanceDeg<t.spark-4)warnings.push('Ignição atrasada. Menos torque e escape mais quente.');
+ if(peakPowerCv){
+  const weakest=[...specs,...STRUCTURE_SLOTS.map(s=>getPartById(structure?.parts[s]?.specId ?? '')).filter((s):s is PartSpec=>!!s)]
+   .filter(s=>powerOverstress(peakPowerCv,s)>0)
+   .sort((a,b)=>(a.powerLimitCv??0)-(b.powerLimitCv??0))[0];
+  if(weakest)warnings.push(`Motor de ${Math.round(peakPowerCv)} cv excede ${weakest.name} (limite ${weakest.powerLimitCv} cv): desgaste acelerado.`);
+  const slip=wheelspin(peakPowerCv,tractionCapacity(structure));
+  if(slip>0)warnings.push(`Potência ${Math.round(slip*100)}% acima da aderência da estrutura: patinação e perda de tempo em pista.`);
+ }
  return warnings.join(' ')||'Acerto dentro da faixa estimada. Confira a resistência sob carga.';
 }

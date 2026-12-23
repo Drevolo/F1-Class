@@ -5,6 +5,7 @@ import {getEffectiveInstalledSpecs,adapt,createDefaultEngine,createPartInstance}
 import type {Driver} from '../state/drivers';
 import type {Strategy} from '../sim/race';
 import {createRng} from '../sim/rng';
+import type {StructureConfig} from '../types';
 
 const constructors=[
  ['Arden Motorsport','H. Berger','P. Wild','v6t','#2880d7'],
@@ -30,10 +31,18 @@ export function field(seed:number,round:number,laps:number,year=1985){
   if(engine.boostTarget)engine.boostTarget=Math.round(10*(engine.boostTarget+(block==='block-l4t'?.33:-.12)+.26*rng()))/10;
   engine.redlineRpm-=Math.floor(3*rng())*100;
   engine.advanceDeg+=Math.round(2*rng())-1;
-  // Development continues across seasons. Smaller teams introduce parts later.
+  // Fast opening development so the grid keeps up with an aggressive player,
+  // then a longer tail as teams reach the ceiling across seasons.
   const age=Math.max(0,year-1985)*12+round-1;
-  const stage=Math.max(0,Math.min(26,age-Math.floor(squad*.85)));
+  const eff=Math.max(0,age-squad*.25);
+  const stage=Math.min(26,Math.round(eff<=4?eff*4.2:eff<=12?16.8+(eff-4)*.4:20+(eff-12)*.8));
   const research:Record<string,ResearchProgress>={};
+  const structure:StructureConfig={parts:{
+   chassis:createPartInstance(stage>=20?'chassis-honeycomb':stage>=13?'chassis-carbon':stage>=6?'chassis-aluminium':'chassis-tub-steel'),
+   suspension:createPartInstance(stage>=18?'susp-active':stage>=11?'susp-pushrod':stage>=5?'susp-torsion':'susp-steel'),
+   brakes:createPartInstance(stage>=15?'brakes-vent':stage>=7?'brakes-carbon':'brakes-iron'),
+   aero:createPartInstance(stage>=17?'aero-active':stage>=10?'aero-diffuser':stage>=4?'aero-downforce':'aero-basic'),
+  }};
   const upgrade=(slot:string,id:string)=>{engine.parts[slot]=createPartInstance(id)};
   const na=block==='block-v8na';
   if(stage>=2) upgrade('ecu','ecu-race');
@@ -92,6 +101,6 @@ export function field(seed:number,round:number,laps:number,year=1985){
     if(form()>.5){strategy.pace[1]='atacar';strategy.pace[4]='normal'}
     strategy.pace[laps-3]='atacar';
   }
-  return {id,team,color,driver,engine,strategy,research,pit:Math.min(2,stage*.13),life:1+Math.min(.1,stage*.006)};
+  return {id,team,color,driver,engine,structure,strategy,research,pit:Math.min(2,stage*.13),life:1+Math.min(.1,stage*.006)};
  });
 }

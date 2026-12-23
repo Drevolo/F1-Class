@@ -36,6 +36,7 @@ export function DynoScreen() {
   useEffect(()=>()=>stop(),[]);
   const seed = useAppStore((s) => s.save.seed);
   const research = useAppStore((s) => s.save.research);
+  const structure = useAppStore((s) => s.save.structure);
   const applyEnduranceWear = useAppStore((s) => s.applyEnduranceWear);
 
   const tune = useAppStore((s) => s.setTuning);
@@ -159,7 +160,7 @@ export function DynoScreen() {
             <Slider label="Corte de giro" value={profile.redlineRpm} min={7000} max={profile.hardwareRpm} step={100} unit="rpm" onChange={v=>setTuning({redlineRpm:v})}/>
             <small>{profile.cylinders} cilindros • {profile.displacementL*1000/profile.cylinders} cm³ por cilindro • Limite de {profile.hardwareRpm} rpm ({specs.find(s=>s.rpmLimit===profile.hardwareRpm)?.name??'motor'})</small>
             </fieldset>
-            {ready&&<p className="cal-note">{feedback(engine,profile,specs)}</p>}
+            {ready&&<p className="cal-note">{feedback(engine,profile,specs,curve.peakPowerCv,structure)}</p>}
             {ready&&<div className="perf-summary">
               <div className="perf-cell"><span className="perf-k">POTÊNCIA</span><span className="perf-v gold">{curve.peakPowerCv.toFixed(0)}</span><span className="perf-u">CV</span></div>
               <div className="perf-cell"><span className="perf-k">TORQUE</span><span className="perf-v gold">{curve.peakTorqueNm.toFixed(0)}</span><span className="perf-u">NM</span></div>

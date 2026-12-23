@@ -4,7 +4,8 @@ import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
 import { constructorStandings, withPlayer } from '@/app/championship';
-import { pad2 } from '@/app/presentation';
+import { money, pad2 } from '@/app/presentation';
+import { CHAMPION_PRIZE } from '@/game/sim/economy';
 
 const PODIUM_LABELS = ['01 / LÍDER', '02 / P2', '03 / P3'];
 const PODIUM_CLASSES = ['first', 'second', 'third'];
@@ -19,6 +20,7 @@ export function StandingsScreen() {
   const totalPoints = drivers.reduce((sum, driver) => sum + driver.points, 0);
   const nextEntry = season.calendar.find((entry) => entry.round === season.round && !entry.completed);
   const nextTrack = nextEntry ? getTrackById(nextEntry.trackId) : undefined;
+  const championMoney = season.history.reduce((sum, r) => sum + (r.championBonus ?? 0), 0);
   const player = drivers.find((driver) => driver.isPlayer);
   const leader = drivers[0];
   const gap = player && leader
@@ -97,11 +99,17 @@ export function StandingsScreen() {
                   <span className="season-k">PONTOS DISTRIBUÍDOS</span>
                   <span className="season-v">{totalPoints}</span>
                 </div>
+                <div className="season-cell">
+                  <span className="season-k">PRÊMIO DE CAMPEÃO</span>
+                  <span className="season-v">{money(championMoney || CHAMPION_PRIZE)}</span>
+                </div>
               </div>
               <Tag tone="yellow" className="next-gp">
                 PRÓXIMA / {nextTrack ? `GP DE ${nextTrack.name.toUpperCase()}` : 'TEMPORADA ENCERRADA'}
               </Tag>
-              <span className="season-note">{gapText}</span>
+              <span className="season-note">{championMoney
+                ? `Campeão mundial: ${money(championMoney)} recebidos no encerramento.`
+                : `${gapText} O título de pilotos rende ${money(CHAMPION_PRIZE)} na última etapa.`}</span>
             </Panel>
           </div>
         </div>

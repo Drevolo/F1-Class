@@ -5,6 +5,7 @@ import {servicePrice} from '@/game/sim/economy';
 import {getEngineProfile} from '@/game/sim';
 import {getInstalledSpecs,wear} from '@/game/state/engine';
 import {money} from '@/app/presentation';
+import {STRUCTURE_SLOTS} from '@/game/types';
 import {CarTopView} from './CarTopView';
 
 function Profile({d}:{d:Driver}){
@@ -28,17 +29,18 @@ export function GarageScreen(){
  const cost=servicePrice(e,s.structure);
  const parts=Object.values(e.parts);
  const worst=parts.reduce((a,b)=>a.damage>b.damage?a:b);
+ const worstStructure=STRUCTURE_SLOTS.map(slot=>s.structure.parts[slot]).reduce((a,b)=>a.damage>b.damage?a:b);
  return <article key={i}>
  <header><strong>#{s.identity.numbers[i]}　{d?.name??'Vaga aberta'}</strong><button className="btn btn-primary btn-sm" onClick={()=>{pick(i);offer('');modal.current?.showModal()}}>{d?'Trocar piloto':'Contratar piloto'}</button></header>
  <CarTopView number={s.identity.numbers[i]} second={i===1}/>
  {d?<Profile d={d}/>:<div className="bio"><b>Sem piloto contratado</b><p>Compare os perfis e escolha quem vai correr no carro #{s.identity.numbers[i]}.</p></div>}
- <footer><b>{parts.some(p=>p.damage>=1-p.hiddenTolerance)?'Motor avariado':'Desgaste máximo'} • {wear(worst)}</b>
+ <footer><b>{parts.some(p=>p.damage>=1-p.hiddenTolerance)?'Motor avariado':'Desgaste máximo'} • {wear(worst)} • Estrutura {wear(worstStructure)}</b>
  <button className="chip" disabled={!cost||s.team.cash<cost} onClick={()=>{
  useAppStore.getState().resetEngineWear(i?'secondEngine':'engine');show('Revisão concluída no carro #'+s.identity.numbers[i]);
  }}>{cost>s.team.cash?'Saldo insuficiente':'Revisar'} • {money(cost)}</button></footer>
  </article>
  })}</div>
- <p role="status">{message||'Os carros compartilham motor e acerto. O desgaste depende do ritmo e do estilo de cada piloto.'}</p>
+ <p role="status">{message||'A revisão cobra mão de obra, peças e desgaste da estrutura compartilhada (cobrada uma vez). Quanto mais caro o conjunto, mais cara a manutenção.'}</p>
  <dialog ref={modal} className="save-menu market">
  <div className="line2"><h2>Mercado • Carro #{s.identity.numbers[seat]}</h2><button className="chip" onClick={()=>modal.current?.close()}>Fechar</button></div>
  <p>Caixa {money(s.team.cash)} • Luvas pagas na assinatura. A folha por GP já inclui os dois pilotos.</p>

@@ -147,7 +147,7 @@ function validateSave(record: Record<string, unknown>): SaveGame {
        entry.trackId===(i===10?'estoril':'jacarepagua')) entry.trackId=calendar[i].trackId;
   }
   check(season.history.every((r,i) => r.round === i+1 && r.trackId === season.calendar[i].trackId &&
-    [r.points,r.position,r.prizeMoney,r.totalTimeSec,r.income ?? 0,r.expense ?? 0].every(Number.isFinite)));
+    [r.points,r.position,r.prizeMoney,r.championBonus ?? 0,r.totalTimeSec,r.income ?? 0,r.expense ?? 0].every(Number.isFinite)));
   check(season.history.every(r=>r.pair===undefined || (Array.isArray(r.pair)&&r.pair.length===2&&
     r.pair.every(d=>typeof d.failed==='boolean'&&[d.position,d.points,d.stops,d.time].every(Number.isFinite)))));
   check(season.standings.every(st => typeof st.name==='string' && typeof st.teamId==='string' && Number.isFinite(st.points) && Number.isFinite(st.wins)));

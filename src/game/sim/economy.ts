@@ -1,7 +1,9 @@
 import type { EngineConfig, StructureConfig } from '../types';
+import { STRUCTURE_SLOTS } from '../types';
 import { getPartById } from '../data/parts';
 
 import type { SaveGame } from '../state/save';
+import type { SeasonState } from '../types';
 
 // One guaranteed offer, one points/finish target and one high-risk offer per GP.
 export const contracts = [
@@ -33,22 +35,57 @@ export function offers({round,year,calendar}:SaveGame['season']){
 export function payrollBreakdown(s:SaveGame){
   // More complex hardware requires extra specialists for the two cars.
   const parts=s.engine.parts;
+  const structure=s.structure?.parts;
   const specialists=(parts.turbo.specId==='turbo-quali'?8000:parts.turbo.specId==='turbo-twin'?3500:0)
-    +(parts.gearbox.specId==='gearbox-6'?2000:0)+(parts.ecu.specId==='ecu-race'?1500:0);
+    +(parts.gearbox.specId==='gearbox-6'?2000:0)+(parts.ecu.specId==='ecu-race'?1500:0)
+    +(structure?(
+      (structure.chassis.specId==='chassis-honeycomb'?5000:structure.chassis.specId==='chassis-carbon'?3000:structure.chassis.specId==='chassis-aluminium'?1200:0)
+      +(structure.suspension.specId==='susp-active'?4000:structure.suspension.specId==='susp-pushrod'?1800:0)
+      +(structure.brakes.specId==='brakes-vent'?2000:structure.brakes.specId==='brakes-carbon'?1000:0)
+      +(structure.aero.specId==='aero-active'?4000:structure.aero.specId==='aero-diffuser'?1800:0)
+    ):0);
   const drivers=s.roster.filter(d=>s.identity.drivers.includes(d.name))
     .reduce((total,d)=>total+Math.max(0,d.skill-80)*250,0);
-  return {base:22000,drivers,specialists,total:22000+drivers+specialists};
+  const base=22000;
+  return {base,drivers,specialists,total:base+drivers+specialists};
 }
 export const prizes=[28000,20000,15000,12000,9500,7500,5500,4000,3000,2000];
-export function payment(name: string | undefined, position: number) {
+/** Awarded once at the last GP when one of the player's drivers wins the title. */
+export const CHAMPION_PRIZE = 250000;
+/** Sponsor raise per team win in the current season, as a share of the deal's base. */
+export const WIN_SPONSOR_RATE = 0.15;
+
+export function playerWins(standings: SeasonState['standings']) {
+  return standings
+    .filter(st => st.teamId === 'player' || st.teamId === 'second' || st.teamId.startsWith('former/'))
+    .reduce((sum, st) => sum + st.wins, 0);
+}
+
+export function sponsorWinBonus(name: string | undefined, wins: number) {
+  const deal = contracts.find(c => c.name === name);
+  if (!deal) return 0;
+  return Math.round(deal.base * WIN_SPONSOR_RATE * Math.max(0, wins));
+}
+
+export function payment(name: string | undefined, position: number, wins = 0) {
   const deal = contracts.find(c => c.name === name);
   if(!deal)return 0;
-  return deal.base + (position > 0 && position <= deal.target ? deal.bonus : 0);
+  return deal.base + (position > 0 && position <= deal.target ? deal.bonus : 0) + sponsorWinBonus(name, wins);
 }
+// Revision costs scale proportionally with the value of the installed hardware:
+// crew/tooling/consumables are a share of the catalog, and worn parts are
+// replaced with a markup on their own price. Twice the parts value = twice the bill.
+const SERVICE_LABOR_RATE = 0.15;
+const SERVICE_REPLACEMENT_RATE = 0.85;
+
 export function servicePrice(engine: EngineConfig, structure?: StructureConfig) {
-  const engineCost = Object.values(engine.parts).reduce((cost, part) =>
-    cost + (getPartById(part.specId)?.cost ?? 0) * Math.min(1, part.damage), 0);
-  const structureCost = structure ? Object.values(structure.parts).reduce((cost, part) =>
-    cost + (getPartById(part.specId)?.cost ?? 0) * Math.min(1, part.damage), 0) : 0;
-  return Math.ceil(engineCost + structureCost);
+  const installed = [
+    ...Object.values(engine.parts),
+    ...(structure ? STRUCTURE_SLOTS.map((slot) => structure.parts[slot]) : []),
+  ];
+  const catalog = installed.reduce((sum, part) => sum + (getPartById(part.specId)?.cost ?? 0), 0);
+  const worn = installed.reduce((sum, part) =>
+    sum + (getPartById(part.specId)?.cost ?? 0) * Math.min(1, part.damage), 0);
+  if (worn <= 0) return 0;
+  return Math.ceil(catalog * SERVICE_LABOR_RATE + worn * SERVICE_REPLACEMENT_RATE);
 }

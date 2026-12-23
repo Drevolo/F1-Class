@@ -10,6 +10,7 @@ import { getTrackById } from '@/game/data/tracks';
 import { getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { getEngineProfile } from '@/game/sim';
 import { money, pad2 } from '@/app/presentation';
+import { payment } from '@/game/sim/economy';
 
 
 export function DashboardScreen() {
@@ -122,7 +123,7 @@ export function DashboardScreen() {
             </div>
             <div className="note-card">
               <span className="note-k">CONTRATO DE PATROCÍNIO</span>
-              <span className="note-v">{team.sponsor ? team.sponsor+' • até o GP '+team.sponsorUntil : track?'Novas propostas em Finanças.':'Contratos encerrados.'}</span>
+              <span className="note-v">{team.sponsor ? team.sponsor+' • até o GP '+team.sponsorUntil+' • '+money(payment(team.sponsor,0,playerWins))+'/GP ('+playerWins+' '+(playerWins===1?'vitória':'vitórias')+')' : track?'Novas propostas em Finanças.':'Contratos encerrados.'}</span>
             </div>
           </Panel>
         </div>

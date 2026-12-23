@@ -3,7 +3,7 @@ import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
-import { contracts, offers, payrollBreakdown } from '@/game/sim/economy';
+import { CHAMPION_PRIZE, contracts, offers, payment, payrollBreakdown, playerWins, sponsorWinBonus, WIN_SPONSOR_RATE } from '@/game/sim/economy';
 import { money, pad2, signedMoney } from '@/app/presentation';
 
 
@@ -14,6 +14,7 @@ export function FinanceScreen() {
 
   const {base,drivers,specialists,total:wages}=payrollBreakdown(useAppStore(s=>s.save));
   const active=contracts.find(c=>c.name===team.sponsor);
+  const wins=playerWins(season.standings);
   const remaining=season.calendar.length-season.round+1;
   const income = team.sponsorsIncome + team.prizeMoney;
   const expenses = team.partsCost + team.salaries + (team.researchCost ?? 0);
@@ -21,7 +22,9 @@ export function FinanceScreen() {
   const history = season.history.slice(-6);
   const slots = history.map(record=>({label:'GP '+pad2(record.round),income:record.income ?? record.prizeMoney,expense:record.expense ?? 0}));
   const chartMax = Math.max(1, ...slots.flatMap((slot) => [slot.income, slot.expense]));
-  const lastPrize = history[history.length - 1]?.prizeMoney ?? 0;
+  const last=history[history.length - 1];
+  const lastPrize = (last?.prizeMoney ?? 0) - (last?.championBonus ?? 0);
+  const championMoney = season.history.reduce((sum,r)=>sum+(r.championBonus ?? 0),0);
   const nextEntry = season.calendar.find((entry) => entry.round === season.round);
   const nextTrack = nextEntry ? getTrackById(nextEntry.trackId) : undefined;
 
@@ -37,21 +40,22 @@ export function FinanceScreen() {
         <Panel title="PATROCINADORES" className="finance-sponsors">
           {active ? <div className="deal signed" style={{gridColumn:'1/-1'}}>
             <b>{active.name} • Em vigor até o GP {pad2(team.sponsorUntil!)}</b>
-            <span>{team.sponsorUntil===season.round?"Última prova":(team.sponsorUntil!-season.round+1)+" provas restantes"} • {money(active.base)} por GP
-              {active.bonus>0 && ' + '+money(active.bonus)+' até P'+active.target}</span>
-            <span>Saldo previsto após a folha, sem prêmios ou bônus • {money(team.cash+active.base-wages)}</span>
+            <span>{team.sponsorUntil===season.round?"Última prova":(team.sponsorUntil!-season.round+1)+" provas restantes"} • {money(payment(active.name,0,wins))} por GP
+              {active.bonus>0 && ' + '+money(active.bonus)+' até P'+active.target}
+              {wins>0 && ' (inclui '+money(sponsorWinBonus(active.name,wins))+' por '+wins+' '+(wins===1?'vitória':'vitórias')+')'}</span>
+            <span>Saldo previsto após a folha, sem prêmios ou bônus • {money(team.cash+payment(active.name,0,wins)-wages)}</span>
           </div> : offers(season).map(c=>{
             const duration=Math.min(c.duration,remaining);
             return <button key={c.name} className="deal" onClick={()=>useAppStore.getState().signSponsor(c.name)}>
               <b>{c.name}</b>
-              <span>{money(c.base)} por GP • {duration} {duration===1?'prova':'provas'}</span>
-              <span>{c.bonus?'Bônus de '+money(c.bonus)+' até P'+c.target:'Pagamento fixo, sem meta'}</span>
-              <span>Após a folha, sem bônus ou prêmios • {signedMoney(c.base-wages)}</span>
+              <span>{money(payment(c.name,0,wins))} por GP • {duration} {duration===1?'prova':'provas'}</span>
+              <span>{c.bonus?'Bônus de '+money(c.bonus)+' até P'+c.target:'Pagamento fixo, sem meta'} • +{Math.round(WIN_SPONSOR_RATE*100)}% do base por vitória na temporada</span>
+              <span>Após a folha, sem bônus ou prêmios • {signedMoney(payment(c.name,0,wins)-wages)}</span>
               <strong>Assinar até o GP {pad2(season.round+duration-1)} →</strong>
             </button>;
           })}
           <span className="hint">{remaining>0 ?
-            'Folha por GP de '+money(wages)+' • Base '+money(base)+' • Adicional dos pilotos '+money(drivers)+' • Especialistas '+money(specialists)+'. O bônus considera o melhor carro. Os contratos valem até a etapa indicada, sem troca antecipada. As ofertas mudam a cada GP.'
+            'Folha por GP de '+money(wages)+' • Base '+money(base)+' • Adicional dos pilotos '+money(drivers)+' • Especialistas '+money(specialists)+'. O bônus de posição considera o melhor carro; cada vitória da equipe na temporada acrescenta '+Math.round(WIN_SPONSOR_RATE*100)+'% do valor base ao patrocínio de cada GP ('+wins+' '+(wins===1?'vitória':'vitórias')+' até agora). Vencer o campeonato de pilotos rende '+money(CHAMPION_PRIZE)+' na última etapa. Os contratos valem até a etapa indicada, sem troca antecipada. As ofertas mudam a cada GP.'
             :'Novas propostas na próxima temporada.'}</span>
         </Panel>
         <Panel title="ORÇAMENTO DA TEMPORADA" className="finance-hero">
@@ -101,7 +105,8 @@ export function FinanceScreen() {
             <div className="dtable-head cols-finance">
               <span>TIPO</span><span>CATEGORIA</span><span>VALOR</span>
             </div>
-            <Row sign="up" type="PRÊMIOS DE CORRIDA" category="Resultado" value={signedMoney(team.prizeMoney)} />
+            <Row sign="up" type="PRÊMIOS DE CORRIDA" category="Resultado" value={signedMoney(team.prizeMoney-championMoney)} />
+            <Row sign="up" type="PRÊMIO DE CAMPEÃO" category="Título" value={signedMoney(championMoney)} />
             <Row sign="up" type="RECEITA DE PATROCÍNIO" category="Patrocínio" value={signedMoney(team.sponsorsIncome)} />
             <Row sign="down" type="PEÇAS E MATERIAIS" category="Oficina" value={`-${money(team.partsCost)}`} />
             <Row sign="down" type="PESQUISA" category="P&D" value={signedMoney(-(team.researchCost??0))}/>

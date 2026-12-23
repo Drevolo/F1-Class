@@ -3,7 +3,7 @@ import {createDefaultSave,deserialize,serialize} from '@/game/state/save';
 import {contract} from '@/game/state/drivers';
 import {useAppStore} from '@/game/state/store';
 import {plan,simulateTeam} from '@/game/sim/teamRace';
-import {contracts,offers,payment,payrollBreakdown,prizes} from '@/game/sim/economy';
+import {contracts,offers,payment,payrollBreakdown,playerWins,prizes} from '@/game/sim/economy';
 import {routePath} from '@/game/data/routes';
 import {TRACKS} from '@/game/data/tracks';
 import {createPartInstance} from '@/game/state/engine';
@@ -80,7 +80,7 @@ describe('Contratos e caixa',()=>{
       const {team,season}=game().save;
       const gp=season.history.at(-1)!;
       const award=gp.pair!.reduce((v,c)=>v+(prizes[c.position-1]??0),0);
-      expect(team.cash).toBe(before.team.cash+award+payment(before.team.sponsor,gp.position)-payrollBreakdown(before).total);
+      expect(team.cash).toBe(before.team.cash+award+payment(before.team.sponsor,gp.position,playerWins(season.standings))-payrollBreakdown(before).total);
       expect(team.cash).toBe(500000+season.history.reduce((v,r)=>v+r.income!-r.expense!,0));
       if(round===2||round===12)expect(team.sponsorUntil).toBeUndefined();
     }

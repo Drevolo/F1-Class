@@ -78,8 +78,9 @@ export function WorkshopScreen(){
   }}>
   <div className="line2"><b>{spec.name}</b><strong>{money(spec.cost)}</strong></div>
   <span>{spec.gripPct||spec.wearPct||spec.stabilityPct
-    ?'Aderência +'+(spec.gripPct??0)+'% • Pneus −'+(spec.wearPct??0)+'% • Estabilidade +'+(spec.stabilityPct??0)+'%'
-    :spec.torqueLimitNm?'Limite de '+spec.torqueLimitNm+' Nm':spec.basePower+' cv • '+spec.baseTorque+' Nm'} • {Math.round(spec.reliability*100)}% confiabilidade</span>
+    ?'Aderência +'+(spec.gripPct??0)+'% • Pneus −'+(spec.wearPct??0)+'% • Estabilidade +'+(spec.stabilityPct??0)+'% • Suporta até '+(spec.powerLimitCv??0)+' cv'
+    :spec.torqueLimitNm?'Limite de '+spec.torqueLimitNm+' Nm • Suporta até '+(spec.powerLimitCv??0)+' cv'
+    :spec.powerLimitCv?'Suporta até '+spec.powerLimitCv+' cv':spec.basePower+' cv • '+spec.baseTorque+' Nm'} • {Math.round(spec.reliability*100)}% confiabilidade</span>
   <em>{intact?'✓ Instalada':block?'🔒 '+block:active?'Comprar reposição e instalar':'Comprar e instalar →'}</em></button>
   })}
   </div>

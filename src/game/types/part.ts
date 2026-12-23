@@ -46,6 +46,8 @@ export interface PartSpec {
   weightKg: number;
   cost: number;
   torqueLimitNm?: number;
+  /** Maximum engine output this part is built to handle (cv). */
+  powerLimitCv?: number;
   baseWear: number;
   /** Contribution to cornering grip (% lap time reduction). */
   gripPct?: number;
