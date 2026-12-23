@@ -45,3 +45,7 @@ Cada carreira vira uma linha em `saves` (`story_id`, `raw`, `updated_at`).
 A versão local prevalece quando foi alterada desde o último envio; senão a
 versão remota mais recente é adotada. **Sincronizar agora** força a
 reconciliação, e sair da conta não apaga os saves locais.
+
+Se aparecer `permission denied for table saves`, rode de novo o
+`supabase/schema.sql` (ele concede os privilégios da role `authenticated`
+e recria as policies).

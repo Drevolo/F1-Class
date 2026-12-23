@@ -1,5 +1,5 @@
 -- Cloud save do F1 Class. Execute no SQL Editor do Supabase.
--- A chave anon é pública: a segurança vem do RLS abaixo.
+-- A chave anon/publishable é pública: a segurança vem do RLS + grants abaixo.
 
 create table if not exists public.saves (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -11,13 +11,20 @@ create table if not exists public.saves (
 
 alter table public.saves enable row level security;
 
+-- Privilégios da role autenticada (sem isso o PostgREST retorna "permission denied").
+grant select, insert, update, delete on public.saves to authenticated;
+
+drop policy if exists "saves_select_own" on public.saves;
 create policy "saves_select_own" on public.saves
   for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "saves_insert_own" on public.saves;
 create policy "saves_insert_own" on public.saves
   for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "saves_update_own" on public.saves;
 create policy "saves_update_own" on public.saves
   for update to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "saves_delete_own" on public.saves;
 create policy "saves_delete_own" on public.saves
   for delete to authenticated using (auth.uid() = user_id);
 
