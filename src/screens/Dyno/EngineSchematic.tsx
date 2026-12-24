@@ -1,14 +1,23 @@
 import type {EngineConfig} from '@/game/types';
+import type {DEFAULT_ENGINE_SLOTS} from '@/game/state/engine';
 import {useEffect,useRef} from 'react';
 import type {EngineProfile} from '@/game/sim/engineProfile';
 
 
+type Slot=typeof DEFAULT_ENGINE_SLOTS[number];
 // Top view drawn at native sprite resolution. Ports follow cylinder count.
-export function EngineSchematic({profile:p,preview}:{profile:EngineProfile;preview:EngineConfig}){
+export function EngineSchematic({profile:p,preview,selected,onSelect}:{profile:EngineProfile;preview:EngineConfig;selected?:Slot;onSelect?:(key:Slot)=>void}){
  const ref=useRef<HTMLCanvasElement>(null);
  const parts=preview.parts;
  const id=(k:string)=>parts[k]?.specId??'';
  const turbo=p.turboCount;
+ const zones:Record<Slot,number[][]>={
+   block:[[80,13,80,103]],head:[[80,18,25,92],...(p.layout==='L4'?[]:[[135,18,25,92]])],
+   pistons:[[92,29,12,70]],crankshaft:[[108,103,24,12]],intake:[[p.layout==='L4'?128:108,21,24,80]],
+   turbo:turbo===2?[[40,63,32,32],[168,63,32,32]]:[[168,63,32,32]],
+   exhaust:[[155,100,24,42]],ecu:[[102,117,36,15]],radiator:[[10,20,20,80],[210,20,20,80]],
+   oilPump:[[80,107,21,12]],gearbox:[[101,133,38,12]],
+ };
  useEffect(()=>{
  const c=ref.current!.getContext('2d')!;
  c.clearRect(0,0,240,146);
@@ -83,6 +92,19 @@ export function EngineSchematic({profile:p,preview}:{profile:EngineProfile;previ
  plate(103,117,34,14);rect(107,121,25,6,dark);
  for(let i=0;i<7;i++)rect(108+3*i,123,2,3,id('ecu')==='ecu-race'?'#63ddba':'#d4a868');
  c.save();c.translate(inline?96:87,63);c.rotate(-Math.PI/2);c.fillStyle='#fff4d7';c.letterSpacing='0px';c.font='bold 7px monospace';c.fillText(p.layout,-5,0);c.restore();
- },[parts,p]);
- return <canvas ref={ref} width={240} height={146} aria-hidden="true"/>;
+ plate(104,134,32,9);for(let x=108;x<134;x+=5)rect(x,135,2,7,alloy[2]);
+ if(selected && !(selected==='turbo'&&!turbo)){
+   for(const [x,y,w,h] of zones[selected]){
+     c.fillStyle='#ffce4826';c.fillRect(x,y,w,h);
+     c.strokeStyle='#ffce48';c.lineWidth=1;c.strokeRect(x+.5,y+.5,w-1,h-1);
+   }
+ }
+ },[parts,p,selected]);
+ return <canvas ref={ref} width={240} height={146} aria-hidden="true" onClick={onSelect?event=>{
+   const box=event.currentTarget.getBoundingClientRect();
+   const x=(event.clientX-box.left)*240/box.width,y=(event.clientY-box.top)*146/box.height;
+   const slots=Object.keys(zones) as Slot[];
+   const hit=slots.reverse().find(k=>(k!=='turbo'||turbo>0)&&zones[k].some(([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h));
+   if(hit)onSelect(hit);
+ }:undefined}/>;
 }

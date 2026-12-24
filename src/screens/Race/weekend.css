@@ -57,3 +57,9 @@
 .motor-table>div:first-child{color:#ffcf45}.motor-table small{display:block;padding:10px}
 @container(max-width:940px){.weekend .broadcast{grid-template-columns:1fr}.weekend .tower{max-height:230px;overflow:auto}.tv-panel{grid-row:1}.weekend .tv-panel .tv{min-height:0;aspect-ratio:1000/520;flex:auto}}
 @container(max-width:480px){.weekend .tower .row{font-size:10px;grid-template-columns:26px 1fr 62px 61px 25px}.motor-table>div{font-size:10px}}
+
+.circuit.tv{position:relative}
+.grid-signals{position:absolute;z-index:2;top:8%;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:9px;background:#101722;border:2px solid #5e6674;border-radius:7px;box-shadow:0 4px 0 #111a}
+.grid-signals i{width:clamp(18px,3vw,44px);aspect-ratio:1;background:#333947;border:3px solid #090f16;border-radius:50%;box-shadow:inset 0 4px #ffffff26}
+.grid-signals .red{background:#ff3625;box-shadow:0 0 10px #fc291b85,inset 0 4px #ffffff4a}
+.grid-signals .go{background:#47df90}

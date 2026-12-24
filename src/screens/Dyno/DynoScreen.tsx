@@ -128,8 +128,8 @@ export function DynoScreen() {
               </div>
               {!ready&&!busy?<div className="empty-dyno"><b>{broken?'Motor avariado':'Sem medição'}</b><p>{broken?'Revise o carro na garagem.':'Faça uma passada para liberar a telemetria e as curvas.'}</p></div>:
               <div className="dyno-gauge-group">
-                <DynoGauge title="RPM x1000" value={(rpm / 1000).toFixed(1)} unit="rpm" ratio={rpm/13000} />
-                <DynoGauge title="BOOST" value={boostNow.toFixed(2)} unit="bar" ratio={boostNow / 5.5} />
+                <DynoGauge title="RPM x1000" value={Math.round(rpm).toLocaleString("pt-BR")} unit="rpm" ratio={rpm/14000} limit={profile.redlineRpm/1000} />
+                <DynoGauge title="BOOST" value={boostNow.toFixed(2)} unit="bar" ratio={boostNow / 6} />
               </div>}
             </div>
             {(ready||busy)&&<div className="dyno-live-strip">

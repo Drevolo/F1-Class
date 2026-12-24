@@ -1,4 +1,5 @@
 import {useEffect,useRef} from 'react';
+import {pitCamera,serviceProgress} from './pitCamera';
 import {livery} from '@/art/number';
 import {createRng} from '@/game/sim/rng';
 import {pitAt,pitExit,type Entry} from '@/game/sim/timing';
@@ -164,7 +165,7 @@ export function Circuit(props:Props){
      }
     }else{pos.x-=Math.sin(angle)*offset;pos.y+=Math.cos(angle)*offset}
     const info=cars.find(c=>c.id===t.id)!;
-    return {...pos,angle,id:t.id,info,parked:t.parked&&!t.waiting,hide};
+    return {...pos,angle,id:t.id,info,tyre:t.now.tyre,service:pit?serviceProgress(t.now,e.stall,shown):null,parked:t.parked&&!t.waiting,hide};
    });
    const subject=list.find(t=>t.id===focus&&!t.hide)??list.find(t=>!t.hide);
    const close=zoom&&subject;
@@ -192,6 +193,12 @@ export function Circuit(props:Props){
      ctx.fillStyle=id===focus?'#ffcf40':'#fff6e1';ctx.fillRect(x-w/2,y-10-h,w,h);
      ctx.fillStyle='#131d2d';ctx.font='bold '+(zoom?5:12)+'px monospace';ctx.textAlign='center';ctx.fillText('#'+info.num,x,y-10-h*.25);ctx.restore();
     }
+   }
+   const service=list.find(t=>t.id===focus&&t.service!==null)
+     ??list.find(t=>(t.id==='player'||t.id==='second')&&t.service!==null);
+   if(service&&service.service!==null){
+     const sprite=sprites.get(service.id);
+     if(sprite)pitCamera(ctx,sprite,service.info.color,service.info.num,service.tyre,service.service);
    }
   }
   frame=requestAnimationFrame(draw);return ()=>cancelAnimationFrame(frame);

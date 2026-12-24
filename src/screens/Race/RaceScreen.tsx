@@ -48,6 +48,7 @@ function Weekend(){
  const [showTimes,timesView]=useState(false);
  const [focus,watch]=useState(0);
  const [speed,rate]=useState(1);
+ const [lights,setLights]=useState(0);
  const [zoom,setZoom]=useState(false);
  const [rival,pick]=useState('');
  const [motors,showMotors]=useState(false);
@@ -73,7 +74,15 @@ function Weekend(){
  const selectedIndex=result.configs.findIndex(c=>c.id===observed.id);
  const config=result.configs[selectedIndex];
  const inBox=racing&&timing.some(t=>t.inPit);
- const moving=running&&!end&&!grid;
+ const moving=running&&!end&&!grid&&(!lights||lights===6);
+ useEffect(()=>{
+   if(!lights||!running)return;
+   const timer=setTimeout(()=>{
+     if(lights===5)cue('start');
+     setLights(lights===6?0:lights+1);
+   },lights===5?700:400);
+   return ()=>clearTimeout(timer);
+ },[lights,running]);
  const max=qual?qualifying.duration:finish;
  const interval=100;
  const scale=qual?9:inBox?5:zoom?4:14;
@@ -137,11 +146,11 @@ function Weekend(){
   {!session?left>0?<button className="btn btn-primary" onClick={()=>advanceDays(left)}>Avançar {left} dias até o GP</button>:
    broken>=0?<button className="btn btn-primary" onClick={()=>setScreen('garage')}>Revisar carro #{identity.numbers[broken]}</button>:
    <button className="btn btn-primary" onClick={()=>{setSession({lap:0,clock:0,phase:'qualifying',strategy:opts[0],second:opts[1]});play(true)}}>Iniciar classificação</button>:
-   grid?<button className="btn btn-primary" onClick={()=>{setSession({...session,phase:'race',clock:0});rate(1);play(true);cue('start')}}>Largar</button>:
+   grid?<button className="btn btn-primary" onClick={()=>{setSession({...session,phase:'race',clock:0});rate(1);showMotors(false);setLights(1);play(true)}}>Largar</button>:
    end?<button className="btn btn-primary" onClick={()=>{play(false);recordRaceResult()}}>Registrar resultados</button>:
    <><button className="btn btn-primary" onClick={()=>play(!running)}>{running?'Pausar':'Continuar'}</button>
    {[1,2,4,8].map(v=><button className="chip" key={v} aria-pressed={v===speed} onClick={()=>rate(v)}>{v}×</button>)}
-   <button className="btn btn-cream" onClick={()=>step(max)}>{qual?'Ver grid final':'Até a chegada'}</button></>}
+   <button className="btn btn-cream" onClick={()=>{setLights(0);step(max)}}>{qual?'Ver grid final':'Até a chegada'}</button></>}
  </div>
  {!session&&summary&&<div className="radio">Último GP • {summary}</div>}
  {!session&&team.sponsorUntil===season.round&&<div className="radio">{team.sponsor} • Última prova do contrato</div>}
@@ -165,7 +174,11 @@ function Weekend(){
  <div><b>Equipe</b><b>Motor</b><b>Pressão</b><b>Potência</b><b>Corte</b></div>
  {result.configs.filter((_,i)=>i%2===0).map(c=><div key={c.id}><strong>{c.team}</strong><span>{c.profile.label}</span><span>{c.profile.turboCount?Math.min(c.profile.boostCap,c.engine.boostTarget).toFixed(1)+' bar':'—'}</span><b>{Math.round(c.power)} cv</b><span>{c.profile.redlineRpm} rpm</span></div>)}
  <small>Potência de bancada. Peso, estilo, temperatura e desgaste também afetam o ritmo.</small>
- </div>:<div className="circuit tv"><Circuit track={track.id} entries={entries} cars={paints} phase={phase} clock={racing||qual?clock:0} focus={observed.id} zoom={zoom} moving={moving}/></div>}
+ </div>:<div className="circuit tv">
+ {lights>0&&<div className="grid-signals" role="status" aria-label={lights===6?'Largada':'Preparar para largada'}>
+   {[1,2,3,4,5].map(n=><i key={n} className={lights===6?'go':n<=lights?'red':''}/>)}
+ </div>}
+ <Circuit track={track.id} entries={entries} cars={paints} phase={phase} clock={racing||qual?clock:0} focus={observed.id} zoom={zoom} moving={moving}/></div>}
  <div className="feed">{boxList.length?boxList.map(d=><span key={d.id}>#{number(d.id)} • {d.waiting?'Fila':d.parked?'Troca':'Pit lane'} • {d.remaining.toFixed(1)} s</span>):recent.length?<span>Box • {name(recent[0].id)} • +{recent[0].pit.toFixed(2)} s • P{recent[0].before} → P{recent[0].after}</span>:<span>Selecione um piloto na tabela para seguir o carro.</span>}</div>
  </div></div>
  <div className="duo">{own.map((t,i)=>{
