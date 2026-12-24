@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "balance": "vite-node balance.mjs",
+    "balance:career": "vite-node career-balance.mjs",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "offline": "npm run build && node offline.mjs"

@@ -10,12 +10,13 @@ import { getTrackById } from '@/game/data/tracks';
 import { getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { getEngineProfile } from '@/game/sim';
 import { money, pad2 } from '@/app/presentation';
-import { payment } from '@/game/sim/economy';
+import { canCoverDebt, payment } from '@/game/sim/economy';
 
 
 export function DashboardScreen() {
   const engine = useAppStore((s) => s.save.engine);
   const season = useAppStore((s) => s.save.season);
+  const recoverable = useAppStore(s=>canCoverDebt(s.save));
   const team = useAppStore((s) => s.save.team);
   const research = useAppStore((s) => s.save.research);
   const setScreen = useAppStore((s) => s.setScreen);
@@ -50,8 +51,8 @@ export function DashboardScreen() {
     >
       <div className="welcome">
         <b>{team.cash<0?'Orçamento esgotado':track?'Próximo passo':'Campeonato encerrado'}</b>
-        {team.cash<0?'Confira o balanço e abra Partida para reiniciar.':!track?'Veja o resultado e avance para a próxima temporada.':!team.sponsor?'Escolha um patrocinador e teste o motor antes da largada.':'Confira o desgaste na garagem antes do próximo GP.'}
-        <button className="btn btn-sm btn-primary" onClick={()=>setScreen(!track?'race':team.sponsor?'garage':'finance')}>{!track?'Resultado':team.sponsor?'Abrir garagem':'Escolher contrato'}</button>
+        {recoverable?'Venda peças de reserva na Oficina para cobrir o saldo negativo.':team.cash<0?'O valor do estoque não cobre a dívida. Confira o balanço em Finanças.':!track?'Veja o resultado e avance para a próxima temporada.':!team.sponsor?'Escolha um patrocinador e teste o motor antes da largada.':'Confira o desgaste na garagem antes do próximo GP.'}
+        <button className="btn btn-sm btn-primary" onClick={()=>setScreen(recoverable?'workshop':team.cash<0?'finance':!track?'race':team.sponsor?'garage':'finance')}>{recoverable?'Vender peças':team.cash<0?'Ver balanço':!track?'Resultado':team.sponsor?'Abrir garagem':'Escolher contrato'}</button>
       </div>
       <div className="split">
         <div className="stack tight">

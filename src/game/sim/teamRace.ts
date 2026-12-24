@@ -10,7 +10,7 @@ import {getTrackById} from '../data/tracks';
 import type {SaveGame} from '../state/save';
 import {STRUCTURE_SLOTS} from '../types';
 import rules from '../data/rules.json';
-import {CHAMPION_PRIZE,payment,playerWins,payrollBreakdown,prizes} from './economy';
+import {CHAMPION_PRIZE,payment,playerWins,payrollBreakdown,prizeFor} from './economy';
 import {withPlayer} from '@/app/championship';
 import {raceDay} from '../data/development';
 import {getHandling} from './handling';
@@ -131,7 +131,7 @@ export function settle(s:SaveGame):SaveGame|null{
  const champion=season.round===season.calendar.length
    && withPlayer(lead?.points??0,lead?.wins??0,standings,s.identity)[0]?.isPlayer===true;
  const championBonus=champion?CHAMPION_PRIZE:0;
- const prize=cars.reduce((v,c)=>v+(prizes[c.position-1]??0),0)+championBonus;
+ const prize=cars.reduce((v,c)=>v+prizeFor(c.position,season.year),0)+championBonus;
  const funding=payment(team.sponsor,best.position,playerWins(standings));
  const payroll=payrollBreakdown(s).total;
  const expired=team.sponsorUntil===season.round;

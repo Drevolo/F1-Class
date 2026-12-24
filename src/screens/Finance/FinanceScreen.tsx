@@ -3,16 +3,17 @@ import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
-import { CHAMPION_PRIZE, contracts, offers, payment, payrollBreakdown, playerWins, sponsorWinBonus, WIN_SPONSOR_RATE } from '@/game/sim/economy';
+import { CHAMPION_PRIZE, contracts, nextRaceBudget, offers, payment, prizeFor, payrollBreakdown, playerWins, sponsorWinBonus, WIN_SPONSOR_RATE } from '@/game/sim/economy';
 import { money, pad2, signedMoney } from '@/app/presentation';
 
 
 
 export function FinanceScreen() {
-  const team = useAppStore((s) => s.save.team);
-  const season = useAppStore((s) => s.save.season);
+  const save=useAppStore(s=>s.save);
+  const {team,season}=save;
+  const {maintenance,afterService}=nextRaceBudget(save);
 
-  const {base,drivers,specialists,total:wages}=payrollBreakdown(useAppStore(s=>s.save));
+  const {base,drivers,specialists,total:wages}=payrollBreakdown(save);
   const active=contracts.find(c=>c.name===team.sponsor);
   const wins=playerWins(season.standings);
   const remaining=season.calendar.length-season.round+1;
@@ -72,13 +73,16 @@ export function FinanceScreen() {
         <Panel title="PRÊMIO DE CHEGADA" className="finance-mini">
           <span className="finance-mini-label">ÚLTIMA CORRIDA</span>
           <span className="finance-mini-value">{money(lastPrize)}</span>
-          <span className="finance-mini-note">Bônus por resultado</span>
+          <span className="finance-mini-note">{nextTrack ? `Por carro • P1 ${money(prizeFor(1,season.year))} • P10 ${money(prizeFor(10,season.year))} • P20 ${money(prizeFor(20,season.year))}` : "Último GP"}</span>
         </Panel>
 
-        <Panel title="PRÓXIMA ENTRADA" className="finance-mini">
-          <span className="finance-mini-label">PRÓXIMA ETAPA</span>
-          <span className="finance-mini-value">{nextTrack ? nextTrack.name : '-'}</span>
-          <Tag tone="yellow" className="next-gp">{nextTrack?'PREVISÃO / RODADA '+pad2(season.round):'FIM DA TEMPORADA'}</Tag>
+        <Panel title="PREVISÃO DE CAIXA" className="finance-mini">
+          {nextTrack ? <>
+            <span className="finance-mini-label">{nextTrack.name} • GP {pad2(season.round)}</span>
+            <span className="finance-mini-value">{money(afterService)}</span>
+            <span className="finance-mini-note">Após a folha e a revisão opcional dos dois carros ({money(maintenance)}). Inclui só o patrocínio garantido.</span>
+            {afterService<0 && <Tag tone="red">RISCO DE DÉFICIT</Tag>}
+          </> : <span className="finance-mini-label">FIM DA TEMPORADA</span>}
         </Panel>
 
         <Panel title="FLUXO DE CAIXA / ÚLTIMAS 6 ETAPAS" className="finance-bars">

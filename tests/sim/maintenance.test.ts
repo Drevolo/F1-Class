@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {servicePrice} from '@/game/sim/economy';
+import {servicePrice,nextRaceBudget,payrollBreakdown,payment} from '@/game/sim/economy';
 import {getPartById} from '@/game/data/parts';
 import {createDefaultSave} from '@/game/state/save';
 import {simulateTeam,plan} from '@/game/sim/teamRace';
@@ -7,6 +7,27 @@ import {useAppStore} from '@/game/state/store';
 import {STRUCTURE_SLOTS,type EngineConfig,type StructureConfig} from '@/game/types';
 
 describe('Manutenção',()=>{
+ it('cobra a estrutura uma vez e prevê o mesmo saldo nas duas ordens de revisão',()=>{
+   for(const first of ['engine','secondEngine'] as const){
+     const s=createDefaultSave(5);
+     s.team.sponsor='Banco Atlas';
+     s.engine.parts.block.damage=.13;
+     s.secondEngine.parts.pistons.damage=.32;
+     s.structure.parts.chassis.damage=.17;
+     const {maintenance,afterService}=nextRaceBudget(s);
+     const game=useAppStore.getState;
+     useAppStore.setState({save:s});
+     const second=first==='engine'?'secondEngine':'engine';
+     expect(game().resetEngineWear(first)).toBe(true);
+     const partial=game().save;
+     expect(servicePrice(partial[second],partial.structure)).toBe(servicePrice(partial[second]));
+     expect(game().resetEngineWear(second)).toBe(true);
+     expect(s.team.cash-game().save.team.cash).toBe(maintenance);
+     expect(afterService).toBe(game().save.team.cash+payment(s.team.sponsor,0)-payrollBreakdown(s).total);
+     expect(nextRaceBudget(game().save).maintenance).toBe(0);
+   }
+ });
+
  it('cobra mão de obra, peças e estrutura, e encarece com hardware mais caro',()=>{
   const save=createDefaultSave(3);
   expect(servicePrice(save.engine,save.structure)).toBe(0);

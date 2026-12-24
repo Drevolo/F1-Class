@@ -44,9 +44,15 @@ export function field(seed:number,round:number,laps:number,year=1985){
   engine.advanceDeg+=Math.round(2*rng())-1;
   // Stagger packages across the grid. Development follows the calendar,
   // independent of the player's power, standings or current race strategy.
-  const age=Math.max(0,year-1985)*12+round-1;
-  const progress=Math.max(0,age-squad*.32);
-  const stage=Math.min(30,Math.floor(progress<=4?progress*3.1:12.4+(progress-4)*.92));
+  // Freeze each team's package after three complete seasons.
+  const age=Math.min(36,Math.max(0,year-1985)*12+round-1);
+  // Manufacturers further down the grid need longer to roll out each package.
+  const progress=Math.max(0,age-squad*(.32+Math.min(.72,Math.max(0,age-4)*.09)));
+  // Early packages arrive quickly, then major upgrades need several race weekends.
+  const pace=squad<2 ? 1.05 : .68;
+  const laterPace=.70-Math.max(0,squad-2)*.055;
+  const stage=Math.min(30,Math.floor(3.1*Math.min(3.7,progress)
+    +pace*Math.max(0,Math.min(8,progress-4))+laterPace*Math.max(0,progress-12)));
   const research:Record<string,ResearchProgress>={};
   const structure:StructureConfig={parts:{
    chassis:createPartInstance(stage>=20?'chassis-honeycomb':stage>=13?'chassis-carbon':stage>=6?'chassis-aluminium':'chassis-tub-steel'),
@@ -94,26 +100,23 @@ export function field(seed:number,round:number,laps:number,year=1985){
   const two=laps>55&&(seat+squad)%3===0;
   const split=Math.min(34,Math.floor(laps*(.39+form()*.18)));
   const strategy:Strategy={start:two?'macio':'médio',pace:{},stops:{}};
-  if(stage>=5){
+  const attack=seat===0 && ((stage<5 && squad%2===1) || (stage>=8 && squad<2) || stage>=20);
+  if(attack || stage>=24){
+    strategy.start='macio';
+    strategy.pace={1:'atacar'};
+    if(seat===1){
+      strategy.stops={[Math.round(laps*.49)+1]:laps<=65?'macio':'médio'};
+    }else{
+      strategy.stops=laps>55?{[Math.round(laps*.28)]:'médio',[Math.round(laps*.72)]:'macio'}:
+        {[Math.round(laps*.38)]:'médio'};
+    }
+  }else if(stage>=5){
     const stint=4+Math.floor(stage*.45);
     strategy.pace={1:'atacar',[stint]:'normal',[laps-stint+1]:'atacar'};
     if(two){
       strategy.stops={[Math.round(laps*.29)]: 'médio',[Math.round(laps*.71)]: 'macio'};
     }else{
       strategy.stops={[Math.round(laps*.42)]: 'duro'};
-    }
-    if(stage>=20 && (seat===0 || stage>=24)){
-      strategy.pace={1:'atacar'};
-      if(stage>=24 && seat===1){
-        strategy.start='macio';
-        strategy.stops={[Math.round(laps*.49)+1]:laps<=65?'macio':'médio'};
-      }else if(laps<=55){
-        strategy.start='macio';
-        strategy.stops={[Math.round(laps*.38)]:'médio'};
-      }else{
-        strategy.start='macio';
-        strategy.stops={[Math.round(laps*.28)]:'médio',[Math.round(laps*.72)]:'macio'};
-      }
     }
   }else{
     if(two){

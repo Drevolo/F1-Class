@@ -4,13 +4,26 @@ import {createDefaultSave} from '@/game/state/save';
 import {createPartInstance} from '@/game/state/engine';
 import {contract} from '@/game/state/drivers';
 import {getPartById} from '@/game/data/parts';
-import {resalePrice} from '@/game/sim/economy';
+import {canCoverDebt,resalePrice} from '@/game/sim/economy';
 import {plan} from '@/game/sim/teamRace';
 import {TRACKS} from '@/game/data/tracks';
 
 const game = useAppStore.getState;
 
 describe('Venda de peças', () => {
+  it('só oferece recuperação se as reservas puderem cobrir o déficit',()=>{
+    const s=createDefaultSave(1);
+    const spare=createPartInstance('turbo-stock');
+    s.inventory=[spare];
+    s.team.cash=-resalePrice(spare)-1;
+    expect(canCoverDebt(s)).toBe(false);
+    s.team.cash++;
+    expect(canCoverDebt(s)).toBe(true);
+    useAppStore.setState({save:s});
+    game().sellInventoryPart(0,spare);
+    expect(game().save.team.cash).toBe(0);
+    expect(canCoverDebt(game().save)).toBe(false);
+  });
   it('desconta desgaste e aceita sucata mesmo incompatível', () => {
     const s = createDefaultSave(1);
     const part = createPartInstance('head-v8na-sport');

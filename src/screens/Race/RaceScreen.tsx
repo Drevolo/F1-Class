@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {lineup,styles} from '@/game/state/drivers';
 import {useAppStore} from '@/game/state/store';
 import {getTrackById} from '@/game/data/tracks';
+import {canCoverDebt} from '@/game/sim/economy';
 import {raceDay} from '@/game/data/development';
 import {simulateTeam,plan,ids} from '@/game/sim/teamRace';
 import {board,live,ms,passage,pitAt,pitReport} from '@/game/sim/timing';
@@ -26,10 +27,10 @@ export function RaceScreen(){
  if(!entry||team.cash<0){
   const first=season.standings.find(s=>s.teamId==='player');
   const ranking=constructorStandings(withPlayer(first?.points??0,first?.wins??0,season.standings,identity));
-  return <div className="finish"><h1>{team.cash<0?'Falência da equipe':'Temporada encerrada • '+season.year}</h1>
+  return <div className="finish"><h1>{canCoverDebt(save)?'Saldo negativo':team.cash<0?'Falência da equipe':'Temporada encerrada • '+season.year}</h1>
     <p>Construtores • P{ranking.findIndex(t=>t.team===identity.name)+1} • Saldo {money(team.cash)}</p>
     <button className="btn btn-cream" onClick={()=>setScreen('standings')}>Classificação</button>
-    {team.cash>=0?<button className="btn btn-primary" onClick={nextSeason}>Iniciar temporada {season.year+1}</button>:<p>Abra Histórias para iniciar outra carreira.</p>}</div>
+    {team.cash>=0?<button className="btn btn-primary" onClick={nextSeason}>Iniciar temporada {season.year+1}</button>:canCoverDebt(save)?<button className="btn btn-primary" onClick={()=>setScreen('workshop')}>Vender reservas para cobrir {money(-team.cash)}</button>:<p>Abra Histórias para iniciar outra carreira.</p>}</div>
  }
  if(!lineup(save))return <div className="finish"><h1>Complete a dupla para largar</h1><p>Cada carro precisa de um piloto contratado.</p><button className="btn btn-primary" onClick={()=>setScreen('garage')}>Contratar na garagem</button></div>;
  const track=getTrackById(entry.trackId)!;

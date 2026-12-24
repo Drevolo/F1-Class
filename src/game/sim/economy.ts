@@ -49,7 +49,17 @@ export function payrollBreakdown(s:SaveGame){
   const base=22000;
   return {base,drivers,specialists,total:base+drivers+specialists};
 }
-export const prizes=[28000,20000,15000,12000,9500,7500,5500,4000,3000,2000];
+// Only classified cars receive a payout. Midfield finishes help fund development.
+export const prizes=[
+  28000,22500,20000,18000,16500,15000,14000,13000,12000,11000,
+  10000,9000,8000,7000,6000,5000,4200,3400,2600,2000,
+];
+// Prize growth follows the grid's development and stops after the third year.
+export function prizeFor(position:number,year:number){
+  const base=prizes[position-1]??0;
+  const seasons=Math.min(2,Math.max(0,year-1985));
+  return base+seasons*Math.min(8500,Math.round(base*.45));
+}
 /** Awarded once at the last GP when one of the player's drivers wins the title. */
 export const CHAMPION_PRIZE = 250000;
 /** Sponsor raise per team win in the current season, as a share of the deal's base. */
@@ -72,10 +82,8 @@ export function payment(name: string | undefined, position: number, wins = 0) {
   if(!deal)return 0;
   return deal.base + (position > 0 && position <= deal.target ? deal.bonus : 0) + sponsorWinBonus(name, wins);
 }
-// Revision costs scale proportionally with the value of the installed hardware:
-// crew/tooling/consumables are a share of the catalog, and worn parts are
-// replaced with a markup on their own price. Twice the parts value = twice the bill.
-const SERVICE_LABOR_RATE = 0.15;
+// Labor is capped per group. Materials depend on each part’s wear.
+const SERVICE_LABOR_RATE = 0.10;
 const SERVICE_REPLACEMENT_RATE = 0.85;
 
 export function resalePrice(part: PartInstance) {
@@ -87,13 +95,30 @@ export function resalePrice(part: PartInstance) {
 }
 
 export function servicePrice(engine: EngineConfig, structure?: StructureConfig) {
-  const installed = [
-    ...Object.values(engine.parts),
-    ...(structure ? STRUCTURE_SLOTS.map((slot) => structure.parts[slot]) : []),
-  ];
+  return serviceGroup(Object.values(engine.parts)) +
+    (structure ? serviceGroup(STRUCTURE_SLOTS.map(slot=>structure.parts[slot])) : 0);
+}
+
+function serviceGroup(installed: PartInstance[]) {
   const catalog = installed.reduce((sum, part) => sum + (getPartById(part.specId)?.cost ?? 0), 0);
   const worn = installed.reduce((sum, part) =>
     sum + (getPartById(part.specId)?.cost ?? 0) * Math.min(1, part.damage), 0);
   if (worn <= 0) return 0;
-  return Math.ceil(catalog * SERVICE_LABOR_RATE + worn * SERVICE_REPLACEMENT_RATE);
+  // Minor wear needs a shorter inspection than a full rebuild.
+  const labor=Math.min(1, .35 + 6.5 * worn / catalog);
+  return Math.ceil(catalog * SERVICE_LABOR_RATE * labor + worn * SERVICE_REPLACEMENT_RATE);
+}
+
+export function canCoverDebt({team,inventory}:SaveGame){
+  return team.cash<0 && inventory.reduce((total,p)=>total+resalePrice(p),team.cash)>=0;
+}
+
+export function nextRaceBudget(save: SaveGame) {
+  const {team,season,engine,secondEngine,structure}=save;
+  const guaranteed=payment(team.sponsor,0,playerWins(season.standings));
+  const wages=payrollBreakdown(save).total;
+  // The first service restores the common chassis for both cars.
+  const maintenance=servicePrice(engine,structure)+servicePrice(secondEngine);
+  const afterService=team.cash+guaranteed-wages-maintenance;
+  return {maintenance, afterService};
 }

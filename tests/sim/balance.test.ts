@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {servicePrice} from '@/game/sim/economy';
+import {servicePrice,prizeFor} from '@/game/sim/economy';
 import {field} from '@/game/data/field';
 import {getDynoCurve} from '@/game/sim/dyno';
 import {getEffectiveInstalledSpecs,createDefaultEngine,createDefaultStructure,createPartInstance} from '@/game/state/engine';
@@ -53,6 +53,22 @@ function raceTime(power:'600'|'1000',kit:'basic'|'top'){
 }
 
 describe('Equilíbrio de potência, estrutura e manutenção',()=>{
+ it('premia os dois carros por classificação, sem pagar abandonos ou crescer sem limite',()=>{
+   for(const year of [1985,1986,1987,1990]){
+     expect(prizeFor(0,year)).toBe(0);
+     expect(prizeFor(20,year)).toBeGreaterThan(0);
+     for(let i=1;i<20;i++)expect(prizeFor(i,year)).toBeGreaterThan(prizeFor(i+1,year));
+   }
+   expect(prizeFor(8,1986)).toBeGreaterThan(prizeFor(8,1985));
+   expect(prizeFor(1,1990)).toBe(prizeFor(1,1987));
+ });
+
+ it('inclui rivais agressivos na estreia e preserva estratégias diferentes',()=>{
+   const entries=field(1,1,61);
+   expect(entries.some(c=>c.strategy.pace[1]==='atacar'&&c.strategy.start==='macio')).toBe(true);
+   expect(entries.some(c=>c.strategy.start==='médio')).toBe(true);
+ });
+
  it('a revisão cresce proporcionalmente ao valor das peças instaladas',()=>{
   const stock=wearAll(createDefaultEngine(),createDefaultStructure(),.1);
   const expensiveEngine=createDefaultEngine();
