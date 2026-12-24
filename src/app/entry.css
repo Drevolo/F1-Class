@@ -1,0 +1,101 @@
+/* Opening screen and the in-game career picker share the same two sections. */
+.app .archive.entry-menu {
+  width: 900px;
+  max-width: min(95vw, 900px);
+  padding: 0;
+  gap: 0;
+  max-height: 94dvh;
+  border: 3px solid #0d1525;
+}
+.app .entry-menu > .career-head {
+  margin: 0;
+  padding: 20px 32px;
+  background:
+    linear-gradient(105deg,#111c31 0%,#1e2e49 46%,transparent 46%),
+    repeating-linear-gradient(0deg,#ffffff05 0 2px,transparent 2px 5px),#324158;
+  border-bottom: 5px solid #ffbd2e;
+}
+.entry-menu .career-head::before {
+  content:"";position:absolute;z-index:-1;inset:0 0 0 44%;
+  background:linear-gradient(105deg, transparent 9%,#ffb824 9% 11%,#e54a32 11% 15%,transparent 15%),
+    repeating-linear-gradient(90deg,#e4e7e65c 0 32px,transparent 32px 75px) right center/80% 3px no-repeat;
+}
+.entry-menu .career-head::after{width:26px;right:6%;opacity:.8}
+.archive.entry-menu.welcome .career-head .title-car{right:9%;width:32%;max-height:120px}
+.archive.entry-menu.welcome .career-head h1 img{width:min(300px,40vw)}
+.entry-menu > .line2 {padding:14px 22px;background:#1c263b;color:#fff7e5;border-bottom:4px solid #ffbd2e}
+.entry-menu > [role=alert]{padding:10px 20px;color:#9c2b1e}
+.entry-layout {display:grid;grid-template-columns:minmax(0,1fr)}
+.entry-layout.with-cloud {grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr)}
+.local-careers,.entry-menu .cloud-panel {display:flex;flex-direction:column;min-width:0;padding:24px 26px;gap:13px}
+.entry-menu .cloud-panel {background:#1c263b;color:#fff6df;border:0;overflow-wrap:anywhere}
+.entry-menu .entry-layout h2 {display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.15;margin:0;color:inherit}
+.entry-layout h2 i {width:6px;height:20px;background:#e53c26;box-shadow:4px 0 #ffbf2d;margin-right:5px;transform:skew(-12deg)}
+.entry-layout h2 svg {color:#ffca46}
+.entry-menu .entry-layout p {font-size:13px;margin:0;line-height:1.45}
+.local-careers p {color:#545361}
+.entry-menu .cloud-panel p {color:#d4deee}
+.cloud-form,.cloud-account {display:grid;gap:12px}
+.cloud-form label {display:block;font:800 12px var(--font-display);text-transform:uppercase;letter-spacing:.7px}
+.archive .cloud-form input {
+  width:100%;height:41px;border:2px solid #566681;border-radius:4px;background:#fffaf0;
+  font:500 15px var(--font-body);padding:0 10px;margin:5px 0 0;color:#151f30;
+}
+.cloud-form input:focus {outline:2px solid #ffc83e;outline-offset:1px}
+.cloud-password {position:relative}
+.archive .cloud-password input {padding-right:44px}
+.cloud-password button {position:absolute;right:3px;bottom:2px;width:38px;height:37px;color:#34445e;background:transparent;display:grid;place-items:center}
+.cloud-panel .btn {margin:0;min-height:40px;font-size:15px}
+.cloud-panel .cloud-alt {background:#273651;color:#ffedcb;border-color:#657894}
+.cloud-panel .cloud-alt:hover {background:#374e71}
+.cloud-panel [role=status] {color:#ffda75;font-size:13px}
+.entry-menu .stories {max-height:clamp(120px,28dvh,280px);padding:3px}
+.entry-menu .story {border-radius:4px;background:#fffbee}
+.entry-menu .story:first-child {background:#ffe69e}
+.entry-menu .story-open {padding:15px 10px;gap:12px}
+.entry-menu .story-open span {min-width:115px}
+.entry-menu .story-open b {font:900 17px var(--font-display);text-transform:uppercase}
+.entry-menu .story-open small {font-size:12px;margin-top:2px}
+.entry-menu .story-open strong {font-size:12px}
+.entry-menu .story-delete {padding:7px;display:grid;place-items:center;margin-right:9px}
+.entry-menu .story:not(:has(.story-open)) {padding:10px}
+.entry-menu .story-actions {display:grid;grid-template-columns:1.5fr 1fr;gap:9px}
+.entry-menu .story-actions .btn {font-size:13px;padding:6px;white-space:normal}
+.entry-menu .story-actions .btn:first-child {grid-column:1/-1;font-size:16px}
+.archive.entry-menu .file-actions {margin-top:auto;gap:6px}
+.entry-menu .file-actions :is(.chip,.read-story) {font-size:12px;padding:7px 9px}
+.empty-career {display:grid;justify-items:center;gap:5px;text-align:center;border:2px dashed #c8bda5;background:#f4ead4;padding:15px 8px;font-size:13px}
+.empty-career b {font:900 17px var(--font-display);text-transform:uppercase}
+@media(max-width:800px){
+  .local-careers,.entry-menu .cloud-panel {padding:18px;gap:10px}
+  .entry-menu .entry-layout h2 {font-size:18px}
+}
+@media(max-width:700px){
+  .app .archive.entry-menu {max-width:min(95vw,500px)}
+  .entry-layout.with-cloud {grid-template-columns:minmax(0,1fr)}
+  .app .entry-menu > .career-head {padding:14px}
+  .entry-menu .career-head::before {left:48%}
+  .entry-menu .career-head strong {font-size:10px}
+  .entry-menu .career-head small {font-size:10px;letter-spacing:0}
+  .archive.entry-menu.welcome .career-head .title-car {right:5%}
+  .archive .cloud-form input {font-size:16px}
+  .entry-menu .story-open {gap:7px;padding:10px}
+  .entry-menu .story-actions .btn {font-size:12px}
+  .entry-menu .file-actions :is(.chip,.read-story) {padding:6px;font-size:11px}
+}
+
+.entry-switch {display:none}
+.entry-menu .story-open:focus-visible {outline-offset:-4px}
+@media(max-width:700px){
+  .entry-switch {display:flex;gap:6px;padding:10px 14px;background:#111c31}
+  .entry-switch button {
+    flex:1;min-height:38px;background:#283853;border:1px solid #5c7390;border-radius:3px;
+    font:800 12px var(--font-display);text-transform:uppercase;color:#e2ebff
+  }
+  .entry-switch button[aria-pressed=true]{color:#142137;background:#ffcc49;border-color:#ffe495}
+  .entry-layout.with-cloud:not(.show-account) .cloud-panel,
+  .entry-layout.with-cloud.show-account .local-careers {display:none}
+  .archive.entry-menu.welcome .career-head h1 img {width:min(185px,37vw)}
+  .entry-menu .career-head::before{left:50%}
+  .archive.entry-menu.welcome .career-head .title-car{right:9%;width:30%}
+}

@@ -12,6 +12,7 @@ import './app/screens2.css';
 import './app/finish.css';
 import './app/team.css';
 import './app/pixel.css';
+import './app/entry.css';
 boot();listen();
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');

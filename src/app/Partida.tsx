@@ -138,15 +138,18 @@ export function Partida(){
  const cloud=useSyncExternalStore(subscribe,()=>cloudState);
  const [cloudEmailInput,cloudEmailSet]=useState('');
  const [cloudPass,cloudPassSet]=useState('');
+ const [visiblePassword,revealPassword]=useState(false);
+ const [accountView,setAccountView]=useState(false);
+ const clearPassword=()=>{cloudPassSet('');revealPassword(false)};
  const save=useAppStore(s=>s.save);
  const current=archive.current;
  const has=!!archive.stories[current];
  const [welcome,enter]=useState(true);
  const [block,choose]=useState('block-v6t');
  useEffect(()=>{modal.current?.showModal()},[]);
- const close=()=>{enter(false);modal.current?.close()};
+ const close=()=>{clearPassword();setAccountView(false);enter(false);modal.current?.close()};
  function edit(m:'new'|'copy'|'edit'){
-   show('');set(m);choose('block-v6t');
+   revealPassword(false);show('');set(m);choose('block-v6t');
    fill(m==='new'?{...defaultIdentity(),name:'',story:'Carreira '+(Object.keys(archive.stories).length+1)}:
      {...save.identity,story:m==='copy'?save.identity.story.slice(0,22)+' (cópia)':save.identity.story});
  }
@@ -178,12 +181,14 @@ export function Partida(){
    const session=kind==='in'
     ? await cloudSignIn(cloudEmailInput,cloudPass)
     : await cloudSignUp(cloudEmailInput,cloudPass);
+   clearPassword();
    if(!session.confirmed){
-    setCloud({msg:'Conta criada. Confirme o e-mail no Supabase antes de entrar.'});
+    setCloud({msg:'Conta criada. Confira seu e-mail para confirmar a conta antes de entrar.'});
     return;
    }
    setCloud({email:session.email});
    await syncFromCloud();
+   setAccountView(false);
   }catch(err){setCloud({msg:cloudMessage(err)})}
   finally{setCloud({busy:false})}
  }
@@ -209,59 +214,91 @@ export function Partida(){
  return <>
  {error&&<div className="save-alert">{error}</div>}
  <button className="btn btn-primary btn-sm" onClick={()=>{set('list');show('');modal.current?.showModal()}}>Saves • Histórias</button>
- <dialog className={'save-menu archive '+(welcome?'welcome':'')} ref={modal} onCancel={e=>{if(welcome)e.preventDefault()}}>
+ <dialog className={'save-menu archive '+(welcome?'welcome ':'')+(mode==='list'?'entry-menu':'')} aria-label="F1 Class • Carreiras" ref={modal} onClose={clearPassword} onCancel={e=>{if(welcome)e.preventDefault()}}>
  {welcome&&<div className="career-head"><div><small>1985  /  ERA DE OURO</small><h1><img src={wordmark} alt="F1 CLASS"/></h1><strong>Carreira de chefe de equipe</strong></div><img className="title-car" src={raceCar} alt=""/></div>}
- <div className="line2"><h2>{mode==='list'?'Minhas carreiras':mode==='edit'?'Personalizar equipe':mode==='copy'?'Criar uma cópia':'Nova história'}</h2>
- {!welcome&&<button className="chip" onClick={close}>Fechar</button>}</div>
  {mode==='list'?<>
- {!has&&<b>Crie sua primeira carreira ou importe um arquivo salvo.</b>}
- <p>{error||'Cada história salva o progresso automaticamente neste navegador. Exporte um arquivo para levar a carreira a outra pasta ou dispositivo.'}</p>
- {cloudEnabled()&&<div className="cloud-panel">
-  {cloud.email?<>
-   <small>Conectado como {cloud.email}</small>
-   <div className="toolbar">
-    <button className="chip" disabled={cloud.busy} onClick={()=>void doSync()}>Sincronizar agora</button>
-    <button className="chip" disabled={cloud.busy} onClick={()=>void doSignOut()}>Sair da nuvem</button>
-   </div>
-  </>:<>
-   <small>Save na nuvem: entre com e-mail e senha para levar as carreiras a outro dispositivo.</small>
-   <div className="toolbar">
-    <input type="email" placeholder="E-mail" value={cloudEmailInput} onChange={e=>cloudEmailSet(e.target.value)}/>
-    <input type="password" placeholder="Senha" value={cloudPass} onChange={e=>cloudPassSet(e.target.value)}/>
-    <button className="btn btn-primary" disabled={cloud.busy||!cloudEmailInput||!cloudPass} onClick={()=>void doAuth('in')}>Entrar</button>
-    <button className="chip" disabled={cloud.busy||!cloudEmailInput||!cloudPass} onClick={()=>void doAuth('up')}>Criar conta</button>
-   </div>
-  </>}
-  {cloud.msg&&<small role="status">{cloud.msg}</small>}
+ {!welcome&&<div className="line2"><h2>Saves e histórias</h2><button className="chip" onClick={close}>Fechar</button></div>}
+ {cloudEnabled()&&<div className="entry-switch" role="group" aria-label="Área de acesso">
+   <button type="button" aria-pressed={!accountView} onClick={()=>{revealPassword(false);setAccountView(false)}}>Carreiras</button>
+   <button type="button" aria-pressed={accountView} onClick={()=>setAccountView(true)}>{cloud.email?'Minha conta':'Entrar na conta'}</button>
  </div>}
+ <div className={'entry-layout'+(cloudEnabled()?' with-cloud':'')+(accountView?' show-account':'')}>
+ <section className="local-careers">
+   <h2><i aria-hidden="true"/>Minhas carreiras</h2>
+   <p>{error||'O jogo salva seu progresso automaticamente neste navegador.'}</p>
+   {!has&&<div className="empty-career">
+     <svg width="40" height="36" viewBox="0 0 20 18" fill="currentColor" aria-hidden="true">
+       <path d="M1 1h2v16H1zM4 1h15v10H4z"/><path fill="#fff7e5" d="M4 1h5v5H4zm10 0h5v5h-5zM9 6h5v5H9z"/>
+     </svg>
+     <b>Seu primeiro grid</b><span>Crie uma equipe ou importe uma carreira.</span>
+   </div>}
  <div className="stories">{Object.entries(archive.stories).sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([id,raw])=>{
    let s;
    try{s=deserialize(raw)}catch{return <div key={id} className="story"><span>História incompatível</span><button className="chip story-delete" type="button" onClick={()=>void removeStory(id,'incompatível')}>Excluir</button></div>}
    return <div key={id} className="story">
     <button className="story-open" type="button" onClick={()=>{archive.current=id;useAppStore.getState().load(raw);close()}}>
-     <i style={{background:s.identity.color}}/><span><b>{s.identity.name}</b> • {s.identity.manager} • {s.identity.story}<small>{s.season.year} • Dia {s.day} • {s.season.history.length} provas {s.session?.phase==='qualifying'?' • Classificação':s.session?.phase==='grid'?' • Grid':s.session?' • Volta '+s.session.lap:''}</small></span>
+     <i style={{background:s.identity.color}}/><span><b>{s.identity.name}</b><small>{s.identity.manager} • {s.identity.story}</small><small>{s.season.year} • Dia {s.day} • {s.season.history.length} {s.season.history.length===1?'prova':'provas'} {s.session?.phase==='qualifying'?' • Classificação':s.session?.phase==='grid'?' • Grid':s.session?' • Volta '+s.session.lap:''}</small></span>
      <strong>{id===current?'CONTINUAR':'ABRIR'}</strong>
     </button>
-    <button className="chip story-delete" type="button" title="Excluir carreira" aria-label={'Excluir '+s.identity.story} onClick={()=>void removeStory(id,s.identity.story)}>Excluir</button>
+    <button className="chip story-delete" type="button" title="Excluir carreira" aria-label={'Excluir '+s.identity.story} onClick={()=>void removeStory(id,s.identity.story)}>
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 4h14M6 4V2h4v2M3 4l1 10h8l1-10M6.5 6v6m3-6v6"/></svg>
+    </button>
    </div>
  })}</div>
  <div className="toolbar story-actions"><button className="btn btn-primary" onClick={()=>edit('new')}>Nova carreira</button>{has&&<>
  <button className="btn btn-cream" onClick={()=>edit('edit')}>Personalizar equipe</button>
  <button className="btn btn-cream" onClick={()=>edit('copy')}>Duplicar</button></>}</div>
- <div className="toolbar">{has&&<button className="chip" onClick={()=>{
+ <div className="toolbar file-actions">{has&&<button className="chip" onClick={()=>{
    const a=document.createElement('a');
    a.href=URL.createObjectURL(new Blob([serialize(save)],{type:'application/json'}));
    a.download=save.identity.story+'-'+save.season.year+'-dia'+save.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  }}>Exportar JSON</button>}
  <Controls/>
- <label className="read-story">Importar carreira (.json)
+ <label className="read-story">Importar JSON
  <input type="file" accept=".json" onChange={async e=>{
    const file=e.target.files?.[0];e.target.value='';
    if(!file)return;
    try{const old=deserialize(await file.text());old.identity.story=old.identity.story.slice(0,24)+' • importada';start(old);close()}
    catch{show('Arquivo incompatível. A história atual foi mantida.')}
  }}/></label></div>
- </>:<div className="edit-team" role="group" aria-label="Dados da carreira" onKeyDown={e=>{
+ </section>
+ {cloudEnabled()&&<section className="cloud-panel">
+   <h2><svg viewBox="0 0 24 18" width="28" height="21" fill="currentColor" aria-hidden="true">
+     <path d="M7 1h8v2h3v4h3v2h2v6h-2v2H3v-2H1V9h2V7h2V3h2Z"/>
+     <path fill="#1c263b" d="M11 5h2v2h2v2h2v2h-4v4h-2v-4H7V9h2V7h2Z"/>
+   </svg>{cloud.email?'Conta conectada':'Conta na nuvem'}</h2>
+   {cloud.email?<div className="cloud-account">
+     <p>{cloud.email}</p>
+     <button className="btn btn-primary" disabled={cloud.busy} onClick={()=>void doSync()}>Sincronizar agora</button>
+     <button className="btn cloud-alt" disabled={cloud.busy} onClick={()=>void doSignOut()}>Sair da nuvem</button>
+   </div>:<>
+     <p>Entre para sincronizar suas carreiras entre dispositivos.</p>
+     <form className="cloud-form" onSubmit={e=>{
+       e.preventDefault();
+       if(cloud.busy||!cloudEmailInput.trim()||!cloudPass)return;
+       const submitter=(e.nativeEvent as SubmitEvent).submitter;
+       void doAuth(submitter?.getAttribute('value')==='up'?'up':'in');
+     }}>
+       <label>E-mail<input type="email" name="email" autoComplete="username" required placeholder="nome@exemplo.com" value={cloudEmailInput} onChange={e=>cloudEmailSet(e.target.value)}/></label>
+       <div className="cloud-password">
+         <label>Senha<input type={visiblePassword?'text':'password'} name="password" autoComplete="current-password" required placeholder="Sua senha" value={cloudPass} onChange={e=>cloudPassSet(e.target.value)}/></label>
+         <button type="button" aria-label={visiblePassword?'Ocultar senha':'Mostrar senha'} onClick={()=>revealPassword(!visiblePassword)}>
+           <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true">
+             <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>{visiblePassword&&<path d="M3 3L21 21"/>}
+           </svg>
+         </button>
+       </div>
+       <button className="btn btn-primary" type="submit" value="in" disabled={cloud.busy}>{cloud.busy?'Aguarde…':'Entrar'}</button>
+       <button className="btn cloud-alt" type="submit" value="up" disabled={cloud.busy}>Criar conta</button>
+     </form>
+   </>}
+   {cloud.msg&&<small role="status">{cloud.msg}</small>}
+ </section>}
+ </div>
+ </>:<>
+ <div className="line2"><h2>{mode==='edit'?'Personalizar equipe':mode==='copy'?'Criar uma cópia':'Nova história'}</h2>
+ {!welcome&&<button className="chip" onClick={close}>Fechar</button>}</div>
+<div className="edit-team" role="group" aria-label="Dados da carreira" onKeyDown={e=>{
    if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.target instanceof HTMLInputElement&&e.target.type==='text'){
      e.preventDefault();submit();
    }
@@ -279,7 +316,7 @@ export function Partida(){
  }}/></label>)}
  <div className="toolbar">{['#e4442d','#1560bb','#218358','#eaac16','#884bdd','#212a41'].map(c=><button key={c} type="button" aria-label={c} aria-pressed={form.color===c} className="paint" style={{background:c}} onClick={()=>fill({...form,color:c})}/>)}</div>
  <button type="button" onClick={submit} className="btn btn-primary">{mode==='edit'?'Salvar alterações':mode==='new'?'Iniciar carreira':'Criar cópia'}</button><button type="button" className="chip" onClick={()=>{show('');set('list')}}>Voltar</button>
- </div>}
+ </div></>}
  {mode==="list"&&msg&&<b role="alert">{msg}</b>}
  </dialog></>
 }
