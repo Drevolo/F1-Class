@@ -55,9 +55,14 @@ export function FinanceScreen() {
               <strong>Assinar até o GP {pad2(season.round+duration-1)} →</strong>
             </button>;
           })}
-          <span className="hint">{remaining>0 ?
-            'Folha por GP de '+money(wages)+' • Base '+money(base)+' • Adicional dos pilotos '+money(drivers)+' • Especialistas '+money(specialists)+'. O bônus de posição considera o melhor carro; cada vitória da equipe na temporada acrescenta '+Math.round(WIN_SPONSOR_RATE*100)+'% do valor base ao patrocínio de cada GP ('+wins+' '+(wins===1?'vitória':'vitórias')+' até agora). Vencer o campeonato de pilotos rende '+money(CHAMPION_PRIZE)+' na última etapa. Os contratos valem até a etapa indicada, sem troca antecipada. As ofertas mudam a cada GP.'
-            :'Novas propostas na próxima temporada.'}</span>
+          {remaining>0?<div className="payroll-summary">
+            <div>{[['Folha por GP',wages],['Base',base],['Pilotos',drivers],['Especialistas',specialists]].map(([label,value])=>
+              <span key={label}>{label}<b>{money(Number(value))}</b></span>)}</div>
+            <details><summary>Regras de patrocínio e premiação</summary>
+              <p>O melhor carro define o bônus de posição. Cada vitória da equipe na temporada acrescenta {Math.round(WIN_SPONSOR_RATE*100)}% do valor base por GP. A equipe tem {wins} {wins===1?'vitória':'vitórias'}.</p>
+              <p>O título de pilotos rende {money(CHAMPION_PRIZE)} na última etapa. As ofertas mudam a cada GP. A troca de patrocinador fica disponível ao fim do contrato.</p>
+            </details>
+          </div>:<span className="hint">Novas propostas na próxima temporada.</span>}
         </Panel>
         <Panel title="ORÇAMENTO DA TEMPORADA" className="finance-hero">
           <div className="finance-total">

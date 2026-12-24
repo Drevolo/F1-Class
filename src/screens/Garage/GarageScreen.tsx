@@ -1,3 +1,4 @@
+import {Helmet} from '@/art/Helmet';
 import {useState,useRef} from 'react';
 import {useAppStore} from '@/game/state/store';
 import {benefits,contract,styles,type Driver} from '@/game/state/drivers';
@@ -12,6 +13,7 @@ import {CarTopView} from './CarTopView';
 
 function Profile({d}:{d:Driver}){
  return <div className="bio">
+ <Helmet driver={d.name}/>
  <div><b>{styles[d.style]}</b> • {d.kg} kg • Técnica {d.skill} • Moral {d.morale}/100</div>
  <small>{benefits[d.style]} • {d.wins} vitórias em {d.starts} GPs</small>
  <details><summary>Histórico por equipe</summary>{d.history.map((h,i)=><p key={i}>{h.team} • {h.wins} vitórias em {h.starts} GPs • {styles[h.style]} • Moral {h.morale}</p>)}</details>
@@ -38,7 +40,13 @@ export function GarageScreen(){
  <header><strong>#{s.identity.numbers[i]} {d?.name??'Vaga aberta'}</strong><button className="btn btn-primary btn-sm" onClick={()=>{pick(i);offer('');modal.current?.showModal()}}>{d?'Trocar piloto':'Contratar piloto'}</button></header>
  <CarTopView number={s.identity.numbers[i]} second={i===1}/>
  {d?<Profile d={d}/>:<div className="bio"><b>Sem piloto contratado</b><p>Compare os perfis e escolha quem vai correr no carro #{s.identity.numbers[i]}.</p></div>}
- <footer><b>{parts.some(p=>p.damage>=1-p.hiddenTolerance)?'Motor avariado':'Desgaste máximo'} • {wear(worst)} • Estrutura {wear(worstStructure)}</b>
+ <footer>
+ <div className="wear-readings">{[worst,worstStructure].map((part,j)=>{
+   const label=j?'Estrutura':parts.some(p=>p.damage>=1-p.hiddenTolerance)?'Motor avariado':'Motor';
+   return <label key={label}>{label} • {wear(part)}
+     <meter min={0} low={.45} high={.75} max={1} optimum={0} value={part.damage} aria-label={'Desgaste • '+label}/>
+   </label>
+ })}</div>
  <button className="chip" disabled={!cost||s.team.cash<cost} onClick={()=>{
  useAppStore.getState().resetEngineWear(i?'secondEngine':'engine');show('Revisão concluída no carro #'+s.identity.numbers[i]);
  }}>{cost>s.team.cash?'Saldo insuficiente':'Revisar'} • {money(cost)}</button></footer>

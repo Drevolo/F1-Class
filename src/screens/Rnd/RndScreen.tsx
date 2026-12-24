@@ -28,8 +28,9 @@ export function RndScreen(){
  <div className="labs">{projects.filter(p=>area==='Todos'||p.area===area||(area==='Disponíveis'&&!r[p.id]&&p.needs.every(id=>r[id]?.status==='done'))).map(p=>{
  const state=r[p.id]?.status,req=reason(p,r,team.cash);
  return <section key={p.id} className={'lab '+(state??(req?'closed':'free'))}>
- <div className="line2"><small>{p.area}</small><strong>{p.days} dias • {money(p.cost)}</strong></div>
+ <div className="project-line"><b>{p.area}</b><span>{p.days} dias</span></div>
  <h3>{p.title}</h3><p>{p.effect}</p>
+ <strong className="project-price">{money(p.cost)}</strong>
  <small>{p.needs.length?'Base • '+p.needs.map(id=>project(id).title).join(' + '):'Pesquisa inicial'}</small>
  <button className="btn btn-primary" disabled={!!state||!!req} onClick={()=>show(start(p.id).message)}>
  {state==='done'?'✓ Concluído':state==='active'?'Em pesquisa • '+Math.floor(r[p.id].progress)+'%':req?'🔒 '+req:'Iniciar pesquisa'}</button>

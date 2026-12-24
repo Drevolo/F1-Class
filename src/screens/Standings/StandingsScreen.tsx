@@ -1,3 +1,4 @@
+import {Helmet} from '@/art/Helmet';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
@@ -46,6 +47,7 @@ export function StandingsScreen() {
         <div className="podium-row">
           {podium.map((driver, index) => (
             <div className={`podium-card ${PODIUM_CLASSES[index]}`} key={driver.id}>
+              <Helmet driver={driver.driver}/>
               <Tag tone="cream" className="podium-tag">{PODIUM_LABELS[index]}</Tag>
               <span className="podium-name">{driver.driver}</span>
               <span className="podium-team">{driver.team}</span>

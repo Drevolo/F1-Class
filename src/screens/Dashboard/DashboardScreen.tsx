@@ -1,10 +1,10 @@
-import {usePaint} from '@/app/Team';
+import {TeamCar} from '@/art/TeamCar';
 import { useMemo } from 'react';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
 import { Metric } from '@/ui/Metric';
-import {livery} from '@/art/number';
+import {routePath} from '@/game/data/routes';
 import { useAppStore } from '@/game/state/store';
 import { getTrackById } from '@/game/data/tracks';
 import { getEffectiveInstalledSpecs } from '@/game/state/engine';
@@ -29,7 +29,7 @@ export function DashboardScreen() {
   const track = entry ? getTrackById(entry.trackId) : undefined;
   const trackName = track?.name ?? 'Temporada encerrada';
   const round = track ? pad2(season.round) : 'FIM';
-  const style=usePaint();
+
   const id=useAppStore(s=>s.save.identity);
   const player=season.standings.filter(s=>['player','second'].includes(s.teamId)||s.teamId.startsWith('former/')).reduce((a,s)=>({points:a.points+s.points,wins:a.wins+s.wins}),{points:0,wins:0});
   const playerPoints = player?.points ?? 0;
@@ -44,8 +44,11 @@ export function DashboardScreen() {
   return (
     <ScreenFrame
       eyebrow={`TEMPORADA ${season.year} / ${track ? "PREPARAÇÃO PARA "+trackName.toUpperCase() : "RESULTADO FINAL"}`}
-      title="Visão geral da equipe"
-      tags={<Tag tone="red">RODADA {round} / {trackName.toUpperCase()}</Tag>}
+      title="Painel da equipe"
+      tags={<button className="season-steps" onClick={()=>setScreen('calendar')} title="Ver calendário">
+        <b>{season.history.length} / {season.calendar.length} GPs concluídos</b>
+        <span>{season.calendar.map(c=><i key={c.round} className={c.completed?'passed':season.round===c.round?'next':''}/>)}</span>
+      </button>}
       footerLeft={`F1 CLASS • TEMPORADA ${season.year} • DIRETORIA DE EQUIPE`}
       footerRight="F1 CLASS"
     >
@@ -57,13 +60,16 @@ export function DashboardScreen() {
       <div className="split">
         <div className="stack tight">
           <Panel
-            title={<>PRÓXIMA ETAPA / RODADA {round}</>}
-            right={<Tag tone="navy">TEMPORADA {season.year}</Tag>}
+            title={track?"PRÓXIMA ETAPA":"TEMPORADA ENCERRADA"}
+            right={track&&<Tag tone="yellow">RODADA {round}</Tag>}
           >
             <div className="race-hero">
-              <div className="car-hero"><img style={style} alt={id.name} src={livery(id.numbers[0])}/></div>
+              <div className="grid-sunset"><TeamCar name={id.name} color={id.color} number={id.numbers[0]}/></div>
               <div className="hero-details">
-                <span className="hero-date">RODADA {round} • {season.year}</span>
+                {track&&<svg className="track-preview" aria-hidden="true" viewBox="0 0 1000 440">
+                  <path d={routePath(track.id)+'Z'} stroke="currentColor" fill="none" strokeWidth="30"/>
+                  <path d="M775 358v68" stroke="#ff5342" strokeWidth="38"/>
+                </svg>}
                 <h2 className="hero-title">{track?'GP DE ':''}{trackName.toUpperCase()}</h2>
                 <span className="hero-meta">{track ? `${track.country} • ${track.laps} voltas • ${track.km.toLocaleString('pt-BR')} km • ${track.baseTempC} °C` : 'Calendário encerrado'}</span>
                 <Tag tone="red" className="hero-tag">{track?'CORRIDA / 14:00':'FIM DE TEMPORADA'}</Tag>
@@ -77,11 +83,11 @@ export function DashboardScreen() {
               {upcoming.map((item) => {
                 const next = getTrackById(item.trackId);
                 return (
-                  <div className="round-row" key={item.round}>
+                  <button className="round-row" key={item.round} onClick={()=>setScreen('calendar')}>
                     <span className="round-no">{pad2(item.round)}</span>
                     <span className="round-name">{next?.name ?? item.trackId}</span>
-                    <span className="round-meta">{next?.country ?? '—'} • {next?.laps ?? 0}V</span>
-                  </div>
+                    <span className="round-meta">{next?.country ?? '—'} • {next?.laps ?? 0} voltas</span>
+                  </button>
                 );
               })}
             </div>
@@ -102,7 +108,7 @@ export function DashboardScreen() {
         </div>
 
         <div className="stack">
-          <Panel title="RESUMO / EQUIPE" right={<Tag tone="soft">RODADA {round}</Tag>}>
+          <Panel title="RESUMO DA EQUIPE" right={<Tag tone="yellow">{playerWins} VIT</Tag>}>
             <div className="metric-grid two">
               <Metric label="PONTOS" value={playerPoints} note={`APÓS ${season.history.length} ETAPAS`} noteTone="muted" />
               <Metric label="SALDO" value={money(team.cash)} note="CAIXA" noteTone="muted" />
@@ -120,7 +126,7 @@ export function DashboardScreen() {
                 <span className="driver-name">{id.drivers.join('  /  ')}</span>
                 <span className="driver-meta">{id.name} • {profile.layout} {profile.aspiration === 'turbo' ? 'TURBO' : 'ASPIRADO'}</span>
               </div>
-              <Tag tone="yellow">{playerWins} VIT</Tag>
+              <span className="team-numbers">#{id.numbers[0]}<br/>#{id.numbers[1]}</span>
             </div>
             <div className="note-card">
               <span className="note-k">CONTRATO DE PATROCÍNIO</span>

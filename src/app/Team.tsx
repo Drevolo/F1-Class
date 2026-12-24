@@ -15,7 +15,7 @@ export function Team(){
  const over=season.round>season.calendar.length;
  return <>
  <div className="daybar"><i style={{background:identity.color}}/><b>{identity.name}</b><span>{identity.story}</span>
- <strong>Dia {day} • {over?'Fim da temporada':left?left+' dias até o GP':'Dia de corrida'}</strong>
+ <strong>Dia {day} • {over?'Fim da temporada':left?left+(left===1?' dia':' dias')+' até o GP':'Dia de corrida'}</strong>
  <span> P&D • {activeProjects(research).length}/{capacity(research)} bancadas</span>
  {!over&&!session&&(left?<><button className="chip" onClick={()=>advance(1)}>+1 dia</button><button className="chip" onClick={()=>advance(left)}>Avançar até o GP</button></>:page!=='race'?<button className="chip" onClick={()=>useAppStore.getState().setScreen('race')}>Ir para a classificação</button>:null)}
  </div>

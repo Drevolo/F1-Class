@@ -1,3 +1,4 @@
+import wordmark from '@/art/wordmark.svg?inline';
 import {money} from './presentation';
 import {PixelIcon} from './PixelIcon';
 import {Controls} from '@/audio/Controls';
@@ -41,19 +42,17 @@ export function App() {
   const gp = track ? `GP DE ${track.name}` : 'TEMPORADA ENCERRADA';
 
   return (
-    <div className="app">
+    <div className="app" data-screen={screen}>
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">F1</span>
-          <span className="brand-name">Class</span>
-          <span className="brand-era">Era de Ouro</span>
+          <img className="game-logo" src={wordmark} alt="F1 Class"/>
         </div>
         <div className="topbar-status">
           <button disabled={locked} className="topbar-season" type="button" onClick={() => setScreen('calendar')} title="Abrir calendário">
             Temporada {season.year} / {gp}
           </button>
           <Controls/><Partida/>
-          <span className="topbar-cash">Saldo {money(cash)}</span>
+          <button type="button" disabled={locked} onClick={()=>setScreen('finance')} className="topbar-cash" data-debt={cash<0} title="Abrir finanças"><PixelIcon name="finance"/>{money(cash)}</button>
         </div>
       </header>
 

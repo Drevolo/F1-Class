@@ -201,7 +201,7 @@ function Weekend(){
  <progress max={1} value={d.count===3?1:d.progress}/>
  {grid&&<div className="toolbar">Largada {compounds.map(v=><button key={v} className="chip" aria-pressed={v===strategy.start} onClick={()=>update(i,{start:v})}>{v}</button>)}</div>}
  </>:<>
- <div className="line2"><b>{tyre} • {t.changed?100:s?.tyreLife??100}%</b><span>{t.done} voltas • {t.stops} paradas</span></div>
+ <div className="line2"><b className="compound-label" data-compound={tyre}>{tyre} • {t.changed?100:s?.tyreLife??100}%</b><span>{t.done} voltas • {t.stops} paradas</span></div>
  <progress value={t.progress} max={1}/>
  <small>{styles[driver.style]} • {driver.kg} kg • Desgaste {Math.round((s?.maxDamage??0)*100)}%</small>
  <p role="status">{t.out?cars[i].failureReport?.cause:t.complete?'Tempo total • '+formatLap(t.prev.time):t.inPit?(t.waiting?'Aguardando box':t.parked?'Troca de pneus':'Pit lane')+' • '+t.remaining.toFixed(1)+' s restantes':committed?'Entrada no box confirmada':pending?'Box na volta '+target+' • '+pending:t.prev?.pit?'Parada • '+t.prev.pit.toFixed(3)+' s':s&&s.tyreLife<23?'Pneus no limite. Entre nos boxes.':'Volta atual • '+formatLap(t.elapsed)}</p>
