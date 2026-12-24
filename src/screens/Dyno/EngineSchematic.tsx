@@ -1,19 +1,14 @@
-import {animateBench} from './animateBench';
 import type {EngineConfig} from '@/game/types';
 import {useEffect,useRef} from 'react';
 import type {EngineProfile} from '@/game/sim/engineProfile';
-import {useAppStore} from '@/game/state/store';
+
 
 // Top view drawn at native sprite resolution. Ports follow cylinder count.
-export function EngineSchematic({profile:p,preview,rpm=0,boost=0,paused=false}:{profile:EngineProfile;preview?:EngineConfig;rpm?:number;boost?:number;paused?:boolean}){
+export function EngineSchematic({profile:p,preview}:{profile:EngineProfile;preview:EngineConfig}){
  const ref=useRef<HTMLCanvasElement>(null);
- const telemetry=useRef({rpm,boost});
- const running=rpm>0;
- useEffect(()=>{telemetry.current={rpm,boost}},[rpm,boost]);
- const parts=useAppStore(s=>preview?.parts??s.save.engine.parts);
+ const parts=preview.parts;
  const id=(k:string)=>parts[k]?.specId??'';
  const turbo=p.turboCount;
- const label=p.layout+' • '+(turbo===2?'Biturbo':turbo===1?'Turbo único':'Aspirado')+' • '+(p.induction==='carbs'?'Carburadores':'Injeção');
  useEffect(()=>{
  const c=ref.current!.getContext('2d')!;
  c.clearRect(0,0,240,146);
@@ -88,7 +83,6 @@ export function EngineSchematic({profile:p,preview,rpm=0,boost=0,paused=false}:{
  plate(103,117,34,14);rect(107,121,25,6,dark);
  for(let i=0;i<7;i++)rect(108+3*i,123,2,3,id('ecu')==='ecu-race'?'#63ddba':'#d4a868');
  c.save();c.translate(inline?96:87,63);c.rotate(-Math.PI/2);c.fillStyle='#fff4d7';c.letterSpacing='0px';c.font='bold 7px monospace';c.fillText(p.layout,-5,0);c.restore();
- if(running)return animateBench(c,p,telemetry,paused);
- },[parts,p,running,paused]);
- return preview?<canvas ref={ref} width={240} height={146} aria-hidden="true"/>:<div className="motor-sprite"><canvas width={240} height={146} ref={ref} className="engine-schematic" aria-label={label}/><small>{running?p.layout+(paused?' • Corte estático':' • Corte em câmera lenta'):label}</small></div>
+ },[parts,p]);
+ return <canvas ref={ref} width={240} height={146} aria-hidden="true"/>;
 }

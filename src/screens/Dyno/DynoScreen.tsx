@@ -13,7 +13,7 @@ import { Slider } from '@/ui/Slider';
 import { DynoChart } from './DynoChart';
 import { DynoGauge } from './DynoGauge';
 import { DynoResult } from './DynoResult';
-import { EngineSchematic } from './EngineSchematic';
+import { EngineView } from '../Workshop/EngineView';
 import { useAppStore } from '@/game/state/store';
 import { getEffectiveInstalledSpecs } from '@/game/state/engine';
 import { getDynoCurve, getEngineProfile, runEnduranceTest } from '@/game/sim';
@@ -123,8 +123,8 @@ export function DynoScreen() {
             </button>}
           >
             <div className="dyno-display">
-              <div className={"dyno-engine-slot "+(busy?"hot":"")} style={busy?{backgroundImage:'radial-gradient(#ec57183b, transparent 68%)',backgroundSize:'cover'}:undefined}>
-                <EngineSchematic profile={profile} rpm={point?.rpm} boost={boostNow} paused={paused}/>
+              <div className={"dyno-engine-slot "+(busy?"hot":"")}>
+                <EngineView profile={profile} rpm={point?.rpm} boost={boostNow} paused={paused}/>
               </div>
               {!ready&&!busy?<div className="empty-dyno"><b>{broken?'Motor avariado':'Sem medição'}</b><p>{broken?'Revise o carro na garagem.':'Faça uma passada para liberar a telemetria e as curvas.'}</p></div>:
               <div className="dyno-gauge-group">

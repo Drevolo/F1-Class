@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { ScreenFrame } from '@/ui/ScreenFrame';
 import { Panel } from '@/ui/Panel';
 import { Tag } from '@/ui/Tag';
-import { EngineSchematic } from '@/screens/Dyno/EngineSchematic';
+import {EngineView, engineLabels} from './EngineView';
 import { useAppStore } from '@/game/state/store';
 import { PARTS, getPartsBySlot } from '@/game/data/parts';
 import { DEFAULT_ENGINE_SLOTS, getEffectiveInstalledSpecs } from '@/game/state/engine';
@@ -16,15 +16,7 @@ import { getHandling } from '@/game/sim/handling';
 import { STRUCTURE_SLOTS, type PartSpec } from '@/game/types';
 import {money} from '@/app/presentation';
 
-const ENGINE_TABS: Array<{ slot: PartSpec['slot']; label: string }> = [
-  { slot: 'block', label: 'Bloco' },
-  { slot: 'head', label: 'Cabeçote' },
-  { slot: 'intake', label: 'Admissão' },
-  { slot: 'turbo', label: 'Turbo' },
-  {slot:'gearbox',label:'Câmbio'}, {slot:'crankshaft',label:'Virabrequim'}, {slot:'ecu',label:'ECU'}, {slot:'oilPump',label:'Bomba de óleo'},
-  {slot:'radiator',label:'Radiador'}, {slot:'exhaust',label:'Escape'},
-  { slot: 'pistons', label: 'Pistões' },
-];
+const ENGINE_TABS=DEFAULT_ENGINE_SLOTS.map(slot=>({slot,label:engineLabels[slot]}));
 
 const STRUCTURE_TABS: Array<{ slot: (typeof STRUCTURE_SLOTS)[number]; label: string }> = [
   { slot: 'chassis', label: 'Chassi' },
@@ -37,7 +29,7 @@ export function WorkshopScreen(){
   const engine=useAppStore(selected);
   const {research,inventory,team,secondEngine,identity,structure}=useAppStore(s=>s.save);
   const {buyPart,installInventoryPart,setScreen}=useAppStore.getState();
-  const [tab,select]=useState<PartSpec['slot']>('block');
+  const [tab,select]=useState<(typeof DEFAULT_ENGINE_SLOTS)[number] | (typeof STRUCTURE_SLOTS)[number]>('block');
   const [group,setGroup]=useState<'engine'|'structure'>('engine');
   const [message,show]=useState('');
   const profile=useMemo(()=>getEngineProfile(engine,getEffectiveInstalledSpecs(engine,research)),[engine,research]);
@@ -55,7 +47,7 @@ export function WorkshopScreen(){
     :<button className="btn btn-primary btn-sm" onClick={()=>setScreen('dyno')}>Afinar no dinamômetro →</button>}>
   <div className="workbench">{isStructure(tab)
     ? <StructureView selected={tab} onSelect={slot=>{select(slot);show('')}}/>
-    : <EngineSchematic profile={profile}/>}</div>
+    : <EngineView profile={profile} selected={tab} onSelect={slot=>{select(slot);show('')}}/>}</div>
   <div className="handling-summary">
    <b>DIRIGIBILIDADE</b>
    <span>Tração estimada • {Math.round(tractionCapacity(structure,handling))} cv</span>
@@ -101,7 +93,9 @@ export function WorkshopScreen(){
   const spec=PARTS.find(s=>s.id===p.specId)!;
   const reason=p.damage>=1-p.hiddenTolerance?'Quebrada':compatibility(p.specId,engine.parts.block.specId);
   const broken=!!reason;
-  return <button className="piece" disabled={broken} key={i} onClick={()=>{installInventoryPart(spec.slot,i);select(spec.slot);setGroup(isStructure(spec.slot)?'structure':'engine');show(spec.name+' instalada do estoque.')}}>
+  return <button className="piece" disabled={broken} key={i} onClick={()=>{const slot=[...DEFAULT_ENGINE_SLOTS,...STRUCTURE_SLOTS].find(k=>k===spec.slot);
+      if(!slot)return;
+      installInventoryPart(slot,i);select(slot);setGroup(isStructure(spec.slot)?'structure':'engine');show(spec.name+' instalada do estoque.')}}>
   {spec.name} • {wear(p)} uso <b>{broken?'🔒 '+reason:'Instalar'}</b></button>
   })}</div></Panel></div>
   </div></ScreenFrame>;

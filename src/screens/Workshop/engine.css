@@ -1,0 +1,43 @@
+.engine-view{
+ display:grid;justify-items:center;gap:5px;text-align:center;color:#ffda7d;
+ font:700 14px/1.35 var(--font-mono);text-transform:uppercase;
+}
+.engine-map{width:min(100%,680px);container-type:inline-size}
+.engine-plan{position:relative;width:100%}
+.engine-plan svg{display:block;width:100%;overflow:visible}
+.engine-map .engine-part{cursor:pointer}
+.engine-map .engine-part:hover{filter:brightness(1.25)}
+.engine-map small{color:#d0e0ee;font-size:12px}
+.engine-plan button{
+ position:absolute;transform:translateY(-50%);width:21.875%;height:12.5%;padding:0;
+ color:#d0e0ee;background:#142139;border:1px solid #859fbd;border-radius:3px;
+ font:700 clamp(10px,2.2cqw,14px) var(--font-mono);text-transform:uppercase;
+}
+.engine-plan button[aria-pressed=true]{color:#101928;background:#ffcf48;border-color:#ffe69c}
+.engine-plan button:hover,.engine-plan button:focus-visible{outline:2px solid white}
+@container (max-width:510px){
+ .engine-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .engine-plan svg{grid-column:1/-1;transform:scale(1.25);margin:6% 0}
+ .engine-plan .engine-link{display:none}
+ .engine-plan button{position:static;transform:none;width:auto;height:auto;min-height:33px;font-size:clamp(9px,3.15cqw,12px);overflow-wrap:anywhere}
+}
+.engine-bench{width:100%;padding:8px 6px}
+.engine-bench .engine-plan{width:min(100%,270px)}
+.engine-bench .engine-plan svg{filter:drop-shadow(3px 5px #0a1424aa)}
+.engine-bench .rev-strip{display:flex;gap:3px;width:min(80%,220px);padding:4px;background:#101a2a;border:1px solid #455670}
+.rev-strip i{height:8px;flex:1;background:#344359}
+.rev-strip i.lit{background:#69e0b6}
+.rev-strip i.lit:nth-child(n+8){background:#ffcf48}
+.rev-strip i.lit:nth-child(n+11){background:#ff674b}
+.engine-bench strong{font-size:13px}
+.engine-wheel,.engine-fan{transform-box:fill-box;transform-origin:center}
+/* Motion is opt-in when the system requests reduced motion. */
+.revving .engine-body{animation:motor-bob var(--shake) steps(2) infinite!important}
+.revving .engine-wheel{animation:motor-spin var(--belt) steps(16) infinite!important}
+.revving .engine-fan{animation:motor-spin var(--fan) steps(12) infinite reverse!important}
+.revving .engine-led{animation:motor-led .55s steps(2) infinite alternate!important}
+.revving .engine-puff{animation:motor-puff var(--belt) steps(6) infinite!important}
+@keyframes motor-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes motor-spin{to{transform:rotate(360deg)}}
+@keyframes motor-led{to{opacity:.28}}
+@keyframes motor-puff{0%{transform:translate(0,0);opacity:0}18%{opacity:.85}100%{transform:translate(16px,-30px);opacity:0}}
