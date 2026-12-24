@@ -7,5 +7,6 @@ export interface TeamEconomy {
   sponsorsIncome: number;
   salaries: number;
   partsCost: number;
+  partsSales?: number;
   prizeMoney: number;
 }

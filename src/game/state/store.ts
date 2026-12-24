@@ -2,7 +2,7 @@ import {adapt,compatibility} from './engine';
 import {settle} from '../sim/teamRace';
 import {raceDay,tick,reason,project,lock} from '../data/development';
 import type {Session} from '../sim/race';
-import {offers,servicePrice} from '../sim/economy';
+import {offers,resalePrice,servicePrice} from '../sim/economy';
 import { create } from 'zustand';
 import { createDefaultSave, deserialize, serialize, type SaveGame } from './save';
 import { createPurchasedPartInstance } from './engine';
@@ -24,6 +24,7 @@ interface GameSlice {
   applyEnduranceWear: (finalParts: Record<string, PartInstance>) => void;
   resetEngineWear: (target?:'engine'|'secondEngine') => boolean;
   buyPart: (specId: string) => { ok: boolean; message: string };
+  sellInventoryPart: (index: number, expected: PartInstance) => number;
   installInventoryPart: (slot: string, inventoryIndex: number) => void;
   advanceDays:(days:number)=>void;
   car:'engine'|'secondEngine';
@@ -100,6 +101,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }));
     return { ok: true, message: `${spec.name} comprada.` };
   },
+  sellInventoryPart: (index, expected) => {
+    const {save} = get();
+    const {inventory, team} = save;
+    if (save.session || !Number.isInteger(index) || !expected || inventory[index] !== expected) return 0;
+    const price = resalePrice(expected);
+    if (!(price > 0)) return 0;
+    set({save: {
+      ...save,
+      inventory: inventory.filter((_, i) => i !== index),
+      team: {...team, cash: team.cash + price, partsSales: (team.partsSales ?? 0) + price},
+    }});
+    return price;
+  },
   installInventoryPart: (slot: string, inventoryIndex: number) =>
     set((state) => {
       const inv = [...state.save.inventory];
@@ -113,13 +127,23 @@ export const useAppStore = create<AppStore>((set, get) => ({
       const {engine,secondEngine}=state.save;
       if(compatibility(part.specId,engine.parts.block.specId)||part.damage>=1-part.hiddenTolerance)return state;
       inv.splice(inventoryIndex,1);
-      inv.push(engine.parts[slot]);
+      // Adaptações gratuitas voltam com o bloco e não geram estoque para revenda.
+      function stock(old: PartInstance) {
+        if (!old.bundled && old.specId !== 'turbo-none') inv.push(old);
+      }
+      stock(engine.parts[slot]);
       function install(e:typeof engine){
         const config=slot==='block'&&part.specId!==e.parts.block.specId?adapt(e,part.specId):e;
-        return {...config,parts:{...config.parts,[slot]:{...part}}};
+        const parts = {...config.parts, [slot]: {...part}};
+        if (config !== e) {
+          for (const [key, fitted] of Object.entries(config.parts)) {
+            if (key !== slot && fitted !== e.parts[key]) parts[key] = {...fitted, bundled: true};
+          }
+        }
+        return {...config, parts};
       }
       const first=install(engine);
-      for(const [k,p] of Object.entries(engine.parts))if(k!==slot&&first.parts[k]!==p)inv.push(p);
+      for(const [k,p] of Object.entries(engine.parts))if(k!==slot&&first.parts[k]!==p)stock(p);
       return {save:{...state.save,inventory:inv,engine:first,secondEngine:install(secondEngine)}};
     }),
   recordRaceResult: () => {

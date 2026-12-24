@@ -14,6 +14,7 @@ import { getEngineProfile } from '@/game/sim';
 import {tractionCapacity} from '@/game/sim/stress';
 import { getHandling } from '@/game/sim/handling';
 import { STRUCTURE_SLOTS, type PartSpec } from '@/game/types';
+import {resalePrice} from '@/game/sim/economy';
 import {money} from '@/app/presentation';
 
 const ENGINE_TABS=DEFAULT_ENGINE_SLOTS.map(slot=>({slot,label:engineLabels[slot]}));
@@ -28,10 +29,12 @@ const STRUCTURE_TABS: Array<{ slot: (typeof STRUCTURE_SLOTS)[number]; label: str
 export function WorkshopScreen(){
   const engine=useAppStore(selected);
   const {research,inventory,team,secondEngine,identity,structure}=useAppStore(s=>s.save);
-  const {buyPart,installInventoryPart,setScreen}=useAppStore.getState();
+  const {buyPart,installInventoryPart,sellInventoryPart,setScreen}=useAppStore.getState();
   const [tab,select]=useState<(typeof DEFAULT_ENGINE_SLOTS)[number] | (typeof STRUCTURE_SLOTS)[number]>('block');
   const [group,setGroup]=useState<'engine'|'structure'>('engine');
   const [message,show]=useState('');
+  const [sale,setSale]=useState<(typeof inventory)[number] | null>(null);
+  const [receipt,setReceipt]=useState('');
   const profile=useMemo(()=>getEngineProfile(engine,getEffectiveInstalledSpecs(engine,research)),[engine,research]);
   const handling=useMemo(()=>getHandling(structure,research),[structure,research]);
   const name=(id:string)=>PARTS.find(p=>p.id===id)!.name;
@@ -88,15 +91,40 @@ export function WorkshopScreen(){
   {DEFAULT_ENGINE_SLOTS.map(k=><button key={k} className={'piece '+(k===tab?'marked':'')} onClick={()=>{setGroup('engine');select(k);show('')}}><b>{name(engine.parts[k].specId)}</b> <span className="usage">{[engine,secondEngine].map((e,i)=><small key={i}>#{identity.numbers[i]} • {wear(e.parts[k])} · {e.parts[k].totalLaps} v</small>)}</span></button>)}
   {STRUCTURE_SLOTS.map(k=><button key={k} className={'piece '+(k===tab?'marked':'')} onClick={()=>{setGroup('structure');select(k);show('')}}><b>{name(structure.parts[k].specId)}</b> <span className="usage"><small>Estrutura • {wear(structure.parts[k])} · {structure.parts[k].totalLaps} v</small></span></button>)}
   </Panel><Panel title={'Estoque • '+inventory.length}>
+  {receipt && <p role="status">{receipt}</p>}
   {!inventory.length&&<p>Sem peças de reserva.</p>}
   <div className="stock">{inventory.map((p,i)=>{
-  const spec=PARTS.find(s=>s.id===p.specId)!;
-  const reason=p.damage>=1-p.hiddenTolerance?'Quebrada':compatibility(p.specId,engine.parts.block.specId);
-  const broken=!!reason;
-  return <button className="piece" disabled={broken} key={i} onClick={()=>{const slot=[...DEFAULT_ENGINE_SLOTS,...STRUCTURE_SLOTS].find(k=>k===spec.slot);
+    const spec=PARTS.find(s=>s.id===p.specId)!;
+    const broken=p.damage>=1-p.hiddenTolerance;
+    const reason=broken?'Quebrada':compatibility(p.specId,engine.parts.block.specId);
+    const price=resalePrice(p);
+    const install=()=>{
+      const slot=[...DEFAULT_ENGINE_SLOTS,...STRUCTURE_SLOTS].find(k=>k===spec.slot);
       if(!slot)return;
-      installInventoryPart(slot,i);select(slot);setGroup(isStructure(spec.slot)?'structure':'engine');show(spec.name+' instalada do estoque.')}}>
-  {spec.name} • {wear(p)} uso <b>{broken?'🔒 '+reason:'Instalar'}</b></button>
+      setReceipt('');setSale(null);
+      installInventoryPart(slot,i);select(slot);setGroup(isStructure(spec.slot)?'structure':'engine');
+      show(spec.name+' instalada do estoque.');
+    };
+    const confirmSale=()=>{
+      const amount=sellInventoryPart(i,p);
+      setReceipt(amount ? 'Venda de '+spec.name+' concluída. Crédito de '+money(amount)+'.' : 'Peça indisponível para venda.');
+      setSale(null);
+    };
+    return <div className="piece stock-item" key={i} role="group" aria-label={spec.name}>
+      <div><b>{spec.name}</b> • {wear(p)} de uso{reason && <div>{reason}</div>}</div>
+      {sale===p ? <>
+        <strong>Vender por {money(price)}?</strong>
+        <div className="stock-actions">
+          <button className="btn btn-sm" onClick={()=>setSale(null)}>Cancelar</button>
+          <button className="btn btn-primary btn-sm" onClick={confirmSale}>Confirmar venda</button>
+        </div>
+      </> : <div className="stock-actions">
+        <button className="btn btn-sm" disabled={!!reason} onClick={install}>Instalar</button>
+        <button className="btn btn-sm" disabled={!price} onClick={()=>{setReceipt('');setSale(p)}}>
+          {price ? (broken?'Vender sucata • ':'Vender • ')+money(price) : 'Sem valor de revenda'}
+        </button>
+      </div>}
+    </div>
   })}</div></Panel></div>
   </div></ScreenFrame>;
 }

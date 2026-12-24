@@ -16,7 +16,7 @@ export function FinanceScreen() {
   const active=contracts.find(c=>c.name===team.sponsor);
   const wins=playerWins(season.standings);
   const remaining=season.calendar.length-season.round+1;
-  const income = team.sponsorsIncome + team.prizeMoney;
+  const income = team.sponsorsIncome + team.prizeMoney + (team.partsSales ?? 0);
   const expenses = team.partsCost + team.salaries + (team.researchCost ?? 0);
   const net = income - expenses;
   const history = season.history.slice(-6);
@@ -108,6 +108,7 @@ export function FinanceScreen() {
             <Row sign="up" type="PRÊMIOS DE CORRIDA" category="Resultado" value={signedMoney(team.prizeMoney-championMoney)} />
             <Row sign="up" type="PRÊMIO DE CAMPEÃO" category="Título" value={signedMoney(championMoney)} />
             <Row sign="up" type="RECEITA DE PATROCÍNIO" category="Patrocínio" value={signedMoney(team.sponsorsIncome)} />
+            <Row sign="up" type="VENDA DE PEÇAS" category="Oficina" value={signedMoney(team.partsSales ?? 0)} />
             <Row sign="down" type="PEÇAS E MATERIAIS" category="Oficina" value={`-${money(team.partsCost)}`} />
             <Row sign="down" type="PESQUISA" category="P&D" value={signedMoney(-(team.researchCost??0))}/>
             <Row sign="down" type="FOLHA E LUVAS" category="Operações" value={`-${money(team.salaries)}`} />

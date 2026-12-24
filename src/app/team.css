@@ -10,7 +10,10 @@
 .fleet button[aria-pressed=true],.marked{background:#ffda65;box-shadow:0 3px 0 #232534}
 .piece{padding:9px;font-size:13px;border-width:1px}
 .stock,.stories,.edit-team,.tuning,.lab,.pit-card{display:grid;gap:10px}
-.stock{max-height:240px;overflow:auto}
+.stock{max-height:320px;overflow:auto;grid-template-columns:minmax(0,1fr)}
+.stock-item{flex-direction:column;align-items:stretch}
+.stock-actions{display:flex;gap:8px;flex-wrap:wrap}
+.stock-actions .btn{flex:1 0 auto;max-width:100%;white-space:normal}
 .archive{width:590px;max-width:95vw;max-height:90vh}
 .stories{max-height:35vh;overflow:auto;padding:2px}
 .story small{display:block;margin-top:4px}.story span{flex:1}.story:disabled{background:#ffdb62;cursor:default}

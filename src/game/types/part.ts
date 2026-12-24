@@ -58,6 +58,7 @@ export interface PartSpec {
 }
 
 export interface PartInstance {
+  bundled?: boolean; // Componente gratuito vinculado ao bloco
   specId: string;
   quality: number;
   damage: number;

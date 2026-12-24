@@ -135,9 +135,10 @@ export function settle(s:SaveGame):SaveGame|null{
  const funding=payment(team.sponsor,best.position,playerWins(standings));
  const payroll=payrollBreakdown(s).total;
  const expired=team.sponsorUntil===season.round;
+ const partsSales=(team.partsSales??0)-season.history.reduce((v,h)=>v+(h.partsSales??0),0);
  const expense=team.partsCost+(team.researchCost??0)+team.salaries+payroll-season.history.reduce((v,h)=>v+(h.expense??0),0);
  const record={...entry,position:best.position,points:pair[0].points+pair[1].points,prizeMoney:prize,championBonus,
-   totalTimeSec:best.totalTimeSec,failed:best.failed,expense,income:prize+funding,pair,stops:pair[0].stops+pair[1].stops};
+   totalTimeSec:best.totalTimeSec,failed:best.failed,expense,partsSales,income:prize+funding+partsSales,pair,stops:pair[0].stops+pair[1].stops};
  const roster=s.roster.map(d=>{
     const i=s.identity.drivers.indexOf(d.name);
     return i<0?d:finishDriver(d,s.identity.name,pair[i].position);

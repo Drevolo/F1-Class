@@ -22,6 +22,7 @@ export interface RaceResultRecord {
   totalTimeSec: number;
   failed: boolean;
   income?: number;
+  partsSales?: number;
   expense?: number;
   stops?: number;
   pair?: {number?:number;laps?:number;grid?:number;best?:number;driver?:string;position:number;points:number;failed:boolean;stops:number;time:number}[];

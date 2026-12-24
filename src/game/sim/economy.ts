@@ -1,4 +1,4 @@
-import type { EngineConfig, StructureConfig } from '../types';
+import type { EngineConfig, PartInstance, StructureConfig } from '../types';
 import { STRUCTURE_SLOTS } from '../types';
 import { getPartById } from '../data/parts';
 
@@ -77,6 +77,14 @@ export function payment(name: string | undefined, position: number, wins = 0) {
 // replaced with a markup on their own price. Twice the parts value = twice the bill.
 const SERVICE_LABOR_RATE = 0.15;
 const SERVICE_REPLACEMENT_RATE = 0.85;
+
+export function resalePrice(part: PartInstance) {
+  const cost = getPartById(part.specId)?.cost ?? 0;
+  if (part.bundled || !cost) return 0;
+  const life = 1 - part.hiddenTolerance;
+  const remaining = life > 0 ? Math.max(0, 1 - Math.max(0, part.damage) / life) : 0;
+  return Math.round(cost * (0.05 + 0.45 * remaining));
+}
 
 export function servicePrice(engine: EngineConfig, structure?: StructureConfig) {
   const installed = [
